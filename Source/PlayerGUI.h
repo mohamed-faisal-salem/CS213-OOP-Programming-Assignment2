@@ -29,6 +29,7 @@ private:
     juce::TextButton loadButton{ "Load Files" };
     juce::TextButton restartButton{ "Restart" };
     juce::TextButton stopButton{ "Stop" };
+    juce::TextButton muteButton{ "Mute" };
     juce::Slider volumeSlider;
 
     //void loadTrack(const juce::File& file);
@@ -36,3 +37,6 @@ private:
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerGUI)
 };
+
+
+
