@@ -29,6 +29,8 @@ private:
     juce::TextButton stopButton{ "Stop" };
     juce::TextButton muteButton{ "Mute" };
     juce::TextButton loopButton{ "Loop: off" };
+	juce::ArrowButton backwardArrow{ "-10sec" , 0.5, juce::Colours::lightblue };
+	juce::ArrowButton forwardArrow{ "+10sec" , 0.0, juce::Colours::lightblue };
     juce::Slider volumeSlider;
 
     std::unique_ptr<juce::FileChooser> fileChooser;
