@@ -1,24 +1,20 @@
 #include "PlayerGUI.h"
 PlayerGUI::PlayerGUI()
 {
-    
+
 
     // Add buttons
-    for (auto* btn : { &loadButton, &restartButton , &stopButton, &muteButton })
+    for (auto* btn : { &loadButton, &restartButton , &stopButton, &loopButton })
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
     }
 
-
-
+    // Volume slider
     volumeSlider.setRange(0.0, 1.0, 0.01);
     volumeSlider.setValue(0.5);
     volumeSlider.addListener(this);
     addAndMakeVisible(volumeSlider);
-
-    if (audioPlayer != nullptr) 
-        audioPlayer->setGain((float)volumeSlider.getValue());
 
     setSize(500, 250);
 }
@@ -38,7 +34,7 @@ void PlayerGUI::resized()
     loadButton.setBounds(20, y, 100, 40);
     restartButton.setBounds(140, y, 80, 40);
     stopButton.setBounds(240, y, 80, 40);
-    muteButton.setBounds(340, y, 80, 40);
+    loopButton.setBounds(340, y, 80, 40);
     /*prevButton.setBounds(340, y, 80, 40);
     nextButton.setBounds(440, y, 80, 40);*/
 
@@ -52,9 +48,9 @@ void PlayerGUI::setAudioPlayer(PlayerAudio* player)
 
 void PlayerGUI::buttonClicked(juce::Button* button)
 {
-if (button == &loadButton)
+    if (button == &loadButton)
     {
-        
+
         fileChooser = std::make_unique<juce::FileChooser>(
             "Select an audio file...",
             juce::File{},
@@ -67,44 +63,32 @@ if (button == &loadButton)
                 auto file = fc.getResult();
                 if (file.existsAsFile())
                 {
-                    
-                    audioPlayer->loadFile(file); 
+
+                    audioPlayer->loadFile(file);
                 }
             });
     }
     else if (button == &restartButton)
     {
-        audioPlayer->play();
+        audioPlayer->restart();
     }
     else if (button == &stopButton)
     {
         audioPlayer->stop();
     }
-
-    else if (button == &muteButton) 
+    else if (button == &loopButton)
     {
-        bool isNowMuted = audioPlayer->toggleMute(); 
-        if (isNowMuted)
-        {
-            muteButton.setButtonText("Unmute");
-        }
-        else
-        {
-            muteButton.setButtonText("Mute");
+        static bool isLooping = false;
+        isLooping = !isLooping;
+        loopButton.setButtonText(isLooping ? "Loop: on" : "Loop: off");
+        if (audioPlayer) {
+            audioPlayer->setLooping(isLooping);
         }
     }
-
 }
 
 void PlayerGUI::sliderValueChanged(juce::Slider* slider)
 {
     if (slider == &volumeSlider)
-    {
-        float newGain = (float)slider->getValue();
-        audioPlayer->setGain(newGain);
-        if (audioPlayer->isCurrentlyMuted() == false)
-        {
-            muteButton.setButtonText("Mute");
-        }
-    }
+        audioPlayer->setGain((float)slider->getValue());
 }

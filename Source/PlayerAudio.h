@@ -15,19 +15,18 @@ public:
 
     void loadFile(const juce::File& file);
     void play();
+    void restart();
     void stop();
     void setGain(float newGain);
-    bool toggleMute();
-    bool isCurrentlyMuted() const;
+    void setLooping(bool doLoop);
+    bool hasStreamFinished()const;
 
 private:
     // Audio
     juce::AudioFormatManager formatManager;
     std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
     juce::AudioTransportSource transportSource;
-    bool isMuted = false;
-    float lastKnownGain = 0.5f;
-
+    bool isLooping = false;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerAudio)
 
 };
