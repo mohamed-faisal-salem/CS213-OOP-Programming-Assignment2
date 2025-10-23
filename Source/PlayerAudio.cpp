@@ -58,8 +58,34 @@ void PlayerAudio::stop()
     transportSource.setPosition(0.0);
 }
 
-
 void PlayerAudio::setGain(float newGain)
 {
+    lastKnownGain = newGain;
+
+    if (isMuted)
+    {
+        isMuted = false;
+    }
     transportSource.setGain(newGain);
+}
+
+bool PlayerAudio::isCurrentlyMuted() const
+{
+    return isMuted;
+}
+
+bool PlayerAudio::toggleMute()
+{
+    isMuted = !isMuted; 
+
+    if (isMuted)
+    {
+        transportSource.setGain(0.0f); 
+    }
+    else
+    {
+        transportSource.setGain(lastKnownGain);
+    }
+
+    return isMuted;
 }
