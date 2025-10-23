@@ -38,12 +38,12 @@ void PlayerAudio::loadFile(const juce::File& file)
 {
     if (auto* reader = formatManager.createReaderFor(file))
     {
-
+        
         transportSource.stop();
         transportSource.setSource(nullptr);
         readerSource.reset();
 
-
+        
         readerSource = std::make_unique<juce::AudioFormatReaderSource>(reader, true);
         transportSource.setSource(readerSource.get(), 0, nullptr, reader->sampleRate);
         transportSource.start();
@@ -71,9 +71,13 @@ void PlayerAudio::stop()
 
 void PlayerAudio::setGain(float newGain)
 {
+    lastKnownGain = newGain;
+    if (isMuted)
+    {
+        isMuted = false;
+    }
     transportSource.setGain(newGain);
 }
-
 void PlayerAudio::setLooping(bool doLoop)
 {
     isLooping = doLoop;
@@ -82,4 +86,26 @@ void PlayerAudio::setLooping(bool doLoop)
 bool PlayerAudio::hasStreamFinished()const
 {
     return transportSource.hasStreamFinished();
+}
+bool PlayerAudio::isCurrentlyMuted() const
+{
+    return isMuted;
+}
+bool PlayerAudio::toggleMute()
+{
+    isMuted = !isMuted;
+
+    if (isMuted)
+    {
+        transportSource.setGain(0.0f);
+    }
+    else
+    {
+        transportSource.setGain(lastKnownGain); 
+    }
+
+    return isMuted;
+}
+    return transportSource.hasStreamFinished();
+
 }
