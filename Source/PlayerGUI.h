@@ -1,7 +1,5 @@
 #pragma once
-
 #include <JuceHeader.h>
-#include <vector>
 #include "PlayerAudio.h"
 
 class PlayerGUI : public juce::Component,
@@ -12,15 +10,15 @@ public:
     PlayerGUI();
     ~PlayerGUI() override;
 
-    // GUI
-    void paint(juce::Graphics& g) override;
     void resized() override;
+    void paint(juce::Graphics& g) override;
 
-    // Event handlers
-    void buttonClicked(juce::Button* button) override;
-    void sliderValueChanged(juce::Slider* slider) override;
+    // Forwarding audio methods (called by owning AudioAppComponent)
+    void prepareToPlay(int samplesPerBlockExpected, double sampleRate);
+    void getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferToFill);
+    void releaseResources();
 
-
+    // Allow MainComponent to inject the PlayerAudio instance
     void setAudioPlayer(PlayerAudio* player);
 
 private:
@@ -33,11 +31,14 @@ private:
     juce::TextButton loopButton{ "Loop: off" };
     juce::Slider volumeSlider;
 
-    //void loadTrack(const juce::File& file);
     std::unique_ptr<juce::FileChooser> fileChooser;
+    // Event handlers
+    void buttonClicked(juce::Button* button) override;
+    void sliderValueChanged(juce::Slider* slider) override;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerGUI)
 };
+
 
 
 

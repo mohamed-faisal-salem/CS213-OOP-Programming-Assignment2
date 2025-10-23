@@ -2,7 +2,8 @@
 #include <vector>
 #include <JuceHeader.h>
 
-class PlayerAudio : public juce::AudioAppComponent {
+// PlayerAudio is an AudioSource that can be used by an external AudioAppComponent
+class PlayerAudio : public juce::AudioSource {
 
 public:
     PlayerAudio();
@@ -21,7 +22,7 @@ public:
     bool toggleMute();
     bool isCurrentlyMuted() const;
     void setLooping(bool doLoop);
-    bool hasStreamFinished()const;
+    bool hasStreamFinished() const;
 
 private:
     // Audio

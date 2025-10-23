@@ -4,13 +4,12 @@
 PlayerAudio::PlayerAudio()
 {
     formatManager.registerBasicFormats();
-
-    setAudioChannels(0, 2);
+    // Do NOT call setAudioChannels() here — the owning AudioAppComponent (MainComponent) should manage the device.
 }
 
 PlayerAudio::~PlayerAudio()
 {
-    shutdownAudio();
+    // No shutdownAudio() here — owning component manages audio device lifecycle.
 }
 
 void PlayerAudio::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
@@ -38,12 +37,10 @@ void PlayerAudio::loadFile(const juce::File& file)
 {
     if (auto* reader = formatManager.createReaderFor(file))
     {
-        
         transportSource.stop();
         transportSource.setSource(nullptr);
         readerSource.reset();
 
-        
         readerSource = std::make_unique<juce::AudioFormatReaderSource>(reader, true);
         transportSource.setSource(readerSource.get(), 0, nullptr, reader->sampleRate);
         transportSource.start();
@@ -83,7 +80,7 @@ void PlayerAudio::setLooping(bool doLoop)
     isLooping = doLoop;
 }
 
-bool PlayerAudio::hasStreamFinished()const
+bool PlayerAudio::hasStreamFinished() const
 {
     return transportSource.hasStreamFinished();
 }
@@ -101,11 +98,8 @@ bool PlayerAudio::toggleMute()
     }
     else
     {
-        transportSource.setGain(lastKnownGain); 
+        transportSource.setGain(lastKnownGain);
     }
 
     return isMuted;
-}
-    return transportSource.hasStreamFinished();
-
 }
