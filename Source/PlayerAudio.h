@@ -18,6 +18,8 @@ public:
     void restart();
     void stop();
     void setGain(float newGain);
+    bool toggleMute();
+    bool isCurrentlyMuted() const;
     void setLooping(bool doLoop);
     bool hasStreamFinished()const;
 
@@ -26,7 +28,10 @@ private:
     juce::AudioFormatManager formatManager;
     std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
     juce::AudioTransportSource transportSource;
+    bool isMuted = false;
     bool isLooping = false;
+    float lastKnownGain = 0.5f;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerAudio)
 
 };
