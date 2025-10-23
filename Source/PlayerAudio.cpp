@@ -21,6 +21,11 @@ void PlayerAudio::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 void PlayerAudio::getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferToFill)
 {
     transportSource.getNextAudioBlock(bufferToFill);
+
+    if (isLooping && hasStreamFinished()) {
+        transportSource.setPosition(0.0);
+        transportSource.start();
+    }
 }
 
 void PlayerAudio::releaseResources()
@@ -33,12 +38,12 @@ void PlayerAudio::loadFile(const juce::File& file)
 {
     if (auto* reader = formatManager.createReaderFor(file))
     {
-        
+
         transportSource.stop();
         transportSource.setSource(nullptr);
         readerSource.reset();
 
-        
+
         readerSource = std::make_unique<juce::AudioFormatReaderSource>(reader, true);
         transportSource.setSource(readerSource.get(), 0, nullptr, reader->sampleRate);
         transportSource.start();
@@ -51,6 +56,11 @@ void PlayerAudio::play()
     transportSource.start();
 }
 
+void PlayerAudio::restart()
+{
+    transportSource.setPosition(0.0);
+    transportSource.start();
+}
 
 void PlayerAudio::stop()
 {
@@ -58,34 +68,18 @@ void PlayerAudio::stop()
     transportSource.setPosition(0.0);
 }
 
+
 void PlayerAudio::setGain(float newGain)
 {
-    lastKnownGain = newGain;
-
-    if (isMuted)
-    {
-        isMuted = false;
-    }
     transportSource.setGain(newGain);
 }
 
-bool PlayerAudio::isCurrentlyMuted() const
+void PlayerAudio::setLooping(bool doLoop)
 {
-    return isMuted;
+    isLooping = doLoop;
 }
 
-bool PlayerAudio::toggleMute()
+bool PlayerAudio::hasStreamFinished()const
 {
-    isMuted = !isMuted; 
-
-    if (isMuted)
-    {
-        transportSource.setGain(0.0f); 
-    }
-    else
-    {
-        transportSource.setGain(lastKnownGain);
-    }
-
-    return isMuted;
+    return transportSource.hasStreamFinished();
 }
