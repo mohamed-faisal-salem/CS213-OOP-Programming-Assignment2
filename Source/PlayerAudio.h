@@ -17,13 +17,16 @@ public:
     void play();
     void stop();
     void setGain(float newGain);
-
+    bool toggleMute();
+    bool isCurrentlyMuted() const;
 
 private:
     // Audio
     juce::AudioFormatManager formatManager;
     std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
     juce::AudioTransportSource transportSource;
+    bool isMuted = false;
+    float lastKnownGain = 0.5f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerAudio)
 
