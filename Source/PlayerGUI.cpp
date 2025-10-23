@@ -4,17 +4,21 @@ PlayerGUI::PlayerGUI()
     
 
     // Add buttons
-    for (auto* btn : { &loadButton, &restartButton , & stopButton})
+    for (auto* btn : { &loadButton, &restartButton , &stopButton, &muteButton })
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
     }
 
-    // Volume slider
+
+
     volumeSlider.setRange(0.0, 1.0, 0.01);
     volumeSlider.setValue(0.5);
     volumeSlider.addListener(this);
     addAndMakeVisible(volumeSlider);
+
+    if (audioPlayer != nullptr) 
+        audioPlayer->setGain((float)volumeSlider.getValue());
 
     setSize(500, 250);
 }
@@ -34,6 +38,7 @@ void PlayerGUI::resized()
     loadButton.setBounds(20, y, 100, 40);
     restartButton.setBounds(140, y, 80, 40);
     stopButton.setBounds(240, y, 80, 40);
+    muteButton.setBounds(340, y, 80, 40);
     /*prevButton.setBounds(340, y, 80, 40);
     nextButton.setBounds(440, y, 80, 40);*/
 
@@ -75,10 +80,31 @@ if (button == &loadButton)
     {
         audioPlayer->stop();
     }
+
+    else if (button == &muteButton) 
+    {
+        bool isNowMuted = audioPlayer->toggleMute(); 
+        if (isNowMuted)
+        {
+            muteButton.setButtonText("Unmute");
+        }
+        else
+        {
+            muteButton.setButtonText("Mute");
+        }
+    }
+
 }
 
 void PlayerGUI::sliderValueChanged(juce::Slider* slider)
 {
     if (slider == &volumeSlider)
-        audioPlayer->setGain((float)slider->getValue());
+    {
+        float newGain = (float)slider->getValue();
+        audioPlayer->setGain(newGain);
+        if (audioPlayer->isCurrentlyMuted() == false)
+        {
+            muteButton.setButtonText("Mute");
+        }
+    }
 }
