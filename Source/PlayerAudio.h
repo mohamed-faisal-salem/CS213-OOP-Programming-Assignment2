@@ -22,6 +22,8 @@ public:
     bool toggleMute();
     bool isCurrentlyMuted() const;
     void setLooping(bool doLoop);
+    void moveForward();
+    void moveBackward();
     bool hasStreamFinished() const;
     void goToEnd();
 

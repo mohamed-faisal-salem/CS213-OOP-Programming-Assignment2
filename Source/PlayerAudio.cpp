@@ -54,7 +54,7 @@ void PlayerAudio::play()
 }
 
 void PlayerAudio::restart()
-{
+{   
     transportSource.setPosition(0.0);
     transportSource.start();
 }
@@ -110,4 +110,14 @@ bool PlayerAudio::toggleMute()
     }
 
     return isMuted;
+}
+
+void PlayerAudio::moveBackward() {
+	double currentPos = transportSource.getCurrentPosition();
+	transportSource.setPosition(currentPos - 10.0);
+}
+
+void PlayerAudio::moveForward() {
+	double currentPos = transportSource.getCurrentPosition();
+	transportSource.setPosition(currentPos + 10.0);
 }

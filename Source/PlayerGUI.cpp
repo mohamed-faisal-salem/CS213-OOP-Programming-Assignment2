@@ -8,6 +8,12 @@ PlayerGUI::PlayerGUI()
         addAndMakeVisible(btn);
     }
 
+	// Add Arrows
+	for (auto* arrow : { &backwardArrow, &forwardArrow }) {
+		arrow->addListener(this);
+		addAndMakeVisible(arrow);
+	}
+
     volumeSlider.setRange(0.0, 1.0, 0.01);
     volumeSlider.setValue(0.5);
     volumeSlider.addListener(this);
@@ -39,7 +45,11 @@ void PlayerGUI::resized()
     goToStartButton.setBounds(740, y, 60, 40);
     goToEndButton.setBounds(840, y, 60, 40);
 
-    volumeSlider.setBounds(20, 100, getWidth() - 40, 30);
+	int y2 = 130; //2nd row of buttons y
+	backwardArrow.setBounds(240, y2, 40, 40);
+	forwardArrow.setBounds(300, y2, 40, 40);
+
+    volumeSlider.setBounds(20, 80, getWidth() - 40, 30);
 }
 
 
@@ -66,7 +76,7 @@ void PlayerGUI::buttonClicked(juce::Button* button)
     }
     else if (button == &restartButton)
     {
-        if (audioPlayer) audioPlayer->play();
+        if (audioPlayer) audioPlayer->restart();
     }
     else if (button == &stopButton)
     {
@@ -88,6 +98,14 @@ void PlayerGUI::buttonClicked(juce::Button* button)
             audioPlayer->setLooping(isLooping);
         }
     }
+    else if (button == &backwardArrow) {
+        audioPlayer->moveBackward();
+    }
+
+    else if (button == &forwardArrow) {
+        audioPlayer->moveForward();
+    }
+
     else if (button == &playButton)
     {
         if (audioPlayer) audioPlayer->play();
