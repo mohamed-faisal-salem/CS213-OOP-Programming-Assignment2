@@ -23,6 +23,7 @@ public:
     bool isCurrentlyMuted() const;
     void setLooping(bool doLoop);
     bool hasStreamFinished() const;
+    void goToEnd();
 
 private:
     // Audio

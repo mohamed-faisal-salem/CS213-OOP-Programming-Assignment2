@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <JuceHeader.h>
 #include "PlayerAudio.h"
 
@@ -29,6 +29,10 @@ private:
     juce::TextButton stopButton{ "Stop" };
     juce::TextButton muteButton{ "Mute" };
     juce::TextButton loopButton{ "Loop: off" };
+    juce::TextButton playButton{ "play" };
+    juce::TextButton pauseButton{ "||" };
+    juce::TextButton goToStartButton{ "Go to start" };
+    juce::TextButton goToEndButton{ "Go to end" };
     juce::Slider volumeSlider;
 
     std::unique_ptr<juce::FileChooser> fileChooser;

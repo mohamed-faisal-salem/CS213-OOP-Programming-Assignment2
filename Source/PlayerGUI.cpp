@@ -2,7 +2,7 @@
 PlayerGUI::PlayerGUI()
 {
     // Add buttons
-    for (auto* btn : { &loadButton, &restartButton , &stopButton, &muteButton, &loopButton })
+    for (auto* btn : { &loadButton, &restartButton, &stopButton, &muteButton, &loopButton, &playButton, &pauseButton, &goToStartButton, &goToEndButton })
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
@@ -34,6 +34,10 @@ void PlayerGUI::resized()
     stopButton.setBounds(240, y, 80, 40);
     muteButton.setBounds(340, y, 80, 40);
     loopButton.setBounds(440, y, 80, 40);
+    playButton.setBounds(540, y, 60, 40);
+    pauseButton.setBounds(640, y, 60, 40);
+    goToStartButton.setBounds(740, y, 60, 40);
+    goToEndButton.setBounds(840, y, 60, 40);
 
     volumeSlider.setBounds(20, 100, getWidth() - 40, 30);
 }
@@ -82,6 +86,25 @@ void PlayerGUI::buttonClicked(juce::Button* button)
         loopButton.setButtonText(isLooping ? "Loop: on" : "Loop: off");
         if (audioPlayer) {
             audioPlayer->setLooping(isLooping);
+        }
+    }
+    else if (button == &playButton)
+    {
+        if (audioPlayer) audioPlayer->play();
+    }
+    else if (button == &pauseButton)
+    {
+        if (audioPlayer) audioPlayer->stop(); 
+    }
+    else if (button == &goToStartButton)
+    {
+        if (audioPlayer) audioPlayer->restart(); 
+    }
+    else if (button == &goToEndButton)
+    {
+        if (audioPlayer)
+        {
+            audioPlayer->goToEnd();
         }
     }
 }

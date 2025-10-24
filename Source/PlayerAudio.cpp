@@ -62,7 +62,15 @@ void PlayerAudio::restart()
 void PlayerAudio::stop()
 {
     transportSource.stop();
-    transportSource.setPosition(0.0);
+}
+
+void PlayerAudio::goToEnd() 
+{ 
+    if (auto length = transportSource.getLengthInSeconds())
+    {
+        transportSource.setPosition(length - 0.01); 
+    }
+    transportSource.stop();
 }
 
 
