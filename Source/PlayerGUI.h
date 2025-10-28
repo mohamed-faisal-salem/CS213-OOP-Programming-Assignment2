@@ -1,0 +1,67 @@
+﻿#pragma once
+#include <JuceHeader.h>
+#include "PlayerAudio.h"
+
+class PlayerGUI : public juce::Component,
+    public juce::Button::Listener,
+    public juce::Slider::Listener,
+    public juce::MouseListener
+{
+public:
+    PlayerGUI();
+    ~PlayerGUI() override;
+
+    void resized() override;
+    void paint(juce::Graphics& g) override;
+
+    // Forwarding audio methods (called by owning AudioAppComponent)
+    void prepareToPlay(int samplesPerBlockExpected, double sampleRate);
+    void getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferToFill);
+    void releaseResources();
+
+    // Allow MainComponent to inject the PlayerAudio instance
+    void setAudioPlayer(PlayerAudio* player);
+    void mouseUp(const juce::MouseEvent& event) override;
+private:
+    PlayerAudio* audioPlayer = nullptr;
+    // GUI Controls
+    juce::TextButton loadButton{ "Load Files" };
+    juce::TextButton restartButton{ "Restart" };
+    juce::TextButton stopButton{ "Stop" };
+    /*juce::TextButton muteButton{ "Mute" };*/
+    juce::ImageButton loopButton;
+    juce::Image loopOn;
+    juce::Image loopOff;
+	//juce::ArrowButton backwardArrow{ "-10sec" , 0.5, juce::Colours::lightblue };
+	//juce::ArrowButton forwardArrow{ "+10sec" , 0.0, juce::Colours::lightblue };
+    juce::ImageButton backwardButton;
+    juce::ImageButton forwardButton;
+    juce::Image backwardImage;
+    juce::Image forwardImage;
+    juce::ImageButton sound;
+    juce::ImageButton playAndPauseButton;
+    juce::Image playImage;
+    juce::Image pauseImage;
+    juce::TextButton goToStartButton{ "Go to start" };
+    juce::TextButton goToEndButton{ "Go to end" };
+    juce::Slider volumeSlider;
+    juce::ImageButton muteButton;
+    juce::Image soundOnImage;
+    juce::Image soundOffImage;
+    juce::Rectangle<int> volumePanelBounds;
+    juce::Rectangle<int> speedPanelBounds;
+    juce::Slider speedSlider;
+    juce::Label speedLabel;
+    juce::ImageButton speedButton;
+    juce::Image speedImage;
+    std::unique_ptr<juce::FileChooser> fileChooser;
+    // Event handlers
+    void buttonClicked(juce::Button* button) override;
+    void sliderValueChanged(juce::Slider* slider) override;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerGUI)
+};
+
+
+
+

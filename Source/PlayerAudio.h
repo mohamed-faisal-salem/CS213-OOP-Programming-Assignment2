@@ -1,0 +1,46 @@
+#pragma once 
+#include <vector>
+#include <JuceHeader.h>
+
+// PlayerAudio is an AudioSource that can be used by an external AudioAppComponent
+class PlayerAudio : public juce::AudioSource {
+
+public:
+    PlayerAudio();
+    ~PlayerAudio() override;
+
+    // Audio
+    void prepareToPlay(int samplesPerBlockExpected, double sampleRate) override;
+    void getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferToFill) override;
+    void releaseResources() override;
+
+    void loadFile(const juce::File& file);
+    void play();
+    void restart();
+    void stop();
+    void setGain(float newGain);
+    bool toggleMute();
+    bool checkAudioPlay();
+    bool isCurrentlyMuted() const;
+    void setLooping(bool doLoop);
+    void moveForward();
+    void moveBackward();
+    bool hasStreamFinished() const;
+    void goToEnd();
+    void setSpeed(double newSpeedRatio);
+
+private:
+    // Audio
+    double deviceSampleRate = 0.0;
+    juce::AudioFormatManager formatManager;
+    std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
+    std::unique_ptr<juce::ResamplingAudioSource> resamplingSource;
+    juce::AudioTransportSource transportSource;
+    bool isMuted = false;
+    bool isPlay = false;
+    bool isLooping = false;
+    float lastKnownGain = 0.5f;
+    float lastKnownSpeed = 1.0f;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerAudio)
+
+};
