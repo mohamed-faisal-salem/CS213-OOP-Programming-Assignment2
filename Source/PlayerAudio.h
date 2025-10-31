@@ -28,6 +28,8 @@ public:
     bool hasStreamFinished() const;
     void goToEnd();
     void setSpeed(double newSpeedRatio);
+	void saveLastSession();
+	void loadLastSession();
 
 private:
     // Audio
@@ -41,6 +43,8 @@ private:
     bool isLooping = false;
     float lastKnownGain = 0.5f;
     float lastKnownSpeed = 1.0f;
+	juce::File lastFile;
+	std::unique_ptr<juce::PropertiesFile> appProperties;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerAudio)
 
 };
