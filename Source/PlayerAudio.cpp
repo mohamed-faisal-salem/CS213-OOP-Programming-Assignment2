@@ -145,17 +145,17 @@ bool PlayerAudio::checkAudioPlay() {
 
 void PlayerAudio::moveBackward() {
 	double currentPos = transportSource.getCurrentPosition();
-    if (currentPos <= 5) {
+    if (currentPos <= 10.0) {
         transportSource.setPosition(0.0);
     }
     else {
-        transportSource.setPosition(currentPos - 5.0);
+        transportSource.setPosition(currentPos - 10.0);
     }
 }
 
 void PlayerAudio::moveForward() {
 	double currentPos = transportSource.getCurrentPosition();
-	transportSource.setPosition(currentPos + 5.0);
+	transportSource.setPosition(currentPos + 10.0);
 }
 
 void PlayerAudio::setSpeed(double newSpeedRatio)
