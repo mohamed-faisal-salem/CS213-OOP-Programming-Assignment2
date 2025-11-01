@@ -30,6 +30,9 @@ public:
     void setSpeed(double newSpeedRatio);
 	void saveLastSession();
 	void loadLastSession();
+    double getCurrentTime() const;
+    double getLengthAudio() const;
+    void setPosition(double newPosition);
 
 private:
     // Audio

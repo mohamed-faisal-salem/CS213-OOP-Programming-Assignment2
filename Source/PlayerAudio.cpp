@@ -34,6 +34,7 @@ void PlayerAudio::getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferTo
     if (isLooping && hasStreamFinished()) {
         transportSource.setPosition(0.0);
         transportSource.start();
+        
     }
 }
 
@@ -82,20 +83,22 @@ void PlayerAudio::restart()
 {   
     transportSource.setPosition(0.0);
     transportSource.start();
+    isPlay = false;
 }
 
 void PlayerAudio::stop()
 {
     transportSource.stop();
+    isPlay = true;
 }
 
 void PlayerAudio::goToEnd() 
 { 
     if (auto length = transportSource.getLengthInSeconds())
     {
-        transportSource.setPosition(length - 0.01); 
+        transportSource.setPosition(length); 
     }
-    transportSource.stop();
+    
 }
 
 
@@ -111,6 +114,7 @@ void PlayerAudio::setGain(float newGain)
 void PlayerAudio::setLooping(bool doLoop)
 {
     isLooping = doLoop;
+
 }
 
 bool PlayerAudio::hasStreamFinished() const
@@ -219,3 +223,15 @@ void PlayerAudio::loadLastSession()
 		}
 	}
 }
+
+double PlayerAudio::getCurrentTime() const {
+    return transportSource.getCurrentPosition();
+}
+double PlayerAudio::getLengthAudio() const {
+    return transportSource.getLengthInSeconds();
+}
+
+void PlayerAudio::setPosition(double newPosition) {
+    transportSource.setPosition(newPosition);
+}
+
