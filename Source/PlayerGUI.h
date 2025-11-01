@@ -5,11 +5,15 @@
 class PlayerGUI : public juce::Component,
     public juce::Button::Listener,
     public juce::Slider::Listener,
-    public juce::MouseListener
+    public juce::MouseListener,
+    public juce::Timer
 {
 public:
     PlayerGUI();
     ~PlayerGUI() override;
+
+
+    void timerCallback() override;
 
     void resized() override;
     void paint(juce::Graphics& g) override;
@@ -54,6 +58,11 @@ private:
     juce::Label speedLabel;
     juce::ImageButton speedButton;
     juce::Image speedImage;
+    juce::Label currentTime;
+    juce::Label totalTime;
+    juce::Slider positionSeekBar;
+
+    void hideVolSpeed();
     std::unique_ptr<juce::FileChooser> fileChooser;
     // Event handlers
     void buttonClicked(juce::Button* button) override;
