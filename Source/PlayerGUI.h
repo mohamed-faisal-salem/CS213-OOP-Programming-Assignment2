@@ -54,6 +54,7 @@ private:
     juce::Image soundOffImage;
     juce::Rectangle<int> volumePanelBounds;
     juce::Rectangle<int> speedPanelBounds;
+    juce::Rectangle<int> echoPanelBounds;
     juce::Slider speedSlider;
     juce::Label speedLabel;
     juce::ImageButton speedButton;
@@ -61,8 +62,11 @@ private:
     juce::Label currentTime;
     juce::Label totalTime;
     juce::Slider positionSeekBar;
+    juce::Slider echoSlider;
+    juce::ImageButton echoButton;
+    juce::Image echoImage;
 
-    void hideVolSpeed();
+    void hideSliders();
     std::unique_ptr<juce::FileChooser> fileChooser;
     // Event handlers
     void buttonClicked(juce::Button* button) override;

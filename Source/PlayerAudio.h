@@ -1,6 +1,7 @@
 #pragma once 
 #include <vector>
 #include <JuceHeader.h>
+#include "Echo.h"
 
 // PlayerAudio is an AudioSource that can be used by an external AudioAppComponent
 class PlayerAudio : public juce::AudioSource {
@@ -33,6 +34,7 @@ public:
     double getCurrentTime() const;
     double getLengthAudio() const;
     void setPosition(double newPosition);
+    void setEchoMix(float mix);
 
 private:
     // Audio
@@ -48,6 +50,11 @@ private:
     float lastKnownSpeed = 1.0f;
 	juce::File lastFile;
 	std::unique_ptr<juce::PropertiesFile> appProperties;
+
+    std::unique_ptr<Echo> echo;
+    int storedSamplesPerBlock = 0;
+    double storedSampleRate = 0.0;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerAudio)
 
 };

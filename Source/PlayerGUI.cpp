@@ -16,13 +16,35 @@ PlayerGUI::PlayerGUI()
         addAndMakeVisible(btn);
     }
 
+    //echo
+    addAndMakeVisible(echoSlider);
+    echoSlider.addListener(this);
+    echoSlider.setSliderStyle(juce::Slider::SliderStyle::LinearVertical);
+    echoSlider.setTextBoxStyle(juce::Slider::TextBoxAbove,
+        false,
+        40,
+        20);
+    echoSlider.setRange(0.0,1.0,0.05);
+    echoSlider.setValue(0.0);
+    echoSlider.setVisible(false);
+
+    addAndMakeVisible(echoButton);
+    echoImage = juce::ImageFileFormat::loadFrom(BinaryData::microphone_png, BinaryData::microphone_pngSize);
+    echoButton.setImages(false, true, true,
+        echoImage, 1.0f, juce::Colours::transparentBlack,
+        echoImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
+        echoImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
+    echoButton.addListener(this);
+
+
+
+
+
     //position ProgressBar and Current Time Position
     addAndMakeVisible(positionSeekBar);
     positionSeekBar.setSliderStyle(juce::Slider::SliderStyle::LinearHorizontal);
     positionSeekBar.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
     positionSeekBar.addListener(this);
-
-
 
 
     addAndMakeVisible(currentTime);
@@ -51,9 +73,9 @@ PlayerGUI::PlayerGUI()
     pauseImage = juce::ImageFileFormat::loadFrom(BinaryData::paused_png, BinaryData::paused_pngSize);
     playImage = juce::ImageFileFormat::loadFrom(BinaryData::play_png, BinaryData::play_pngSize);
     playAndPauseButton.setImages(false, true, true,
-        pauseImage, 1.0f, juce::Colours::transparentBlack,
-        pauseImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
-        playImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
+        playImage, 1.0f, juce::Colours::transparentBlack,
+        playImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
+        pauseImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
 
     //loop
     loopOff = juce::ImageFileFormat::loadFrom(BinaryData::play_once_on_png, BinaryData::play_once_on_pngSize);
@@ -123,15 +145,21 @@ void PlayerGUI::paint(juce::Graphics& g)
 
     if (volumeSlider.isVisible())
     {
-        g.setColour(juce::Colours::black.withAlpha(0.6f));
+        g.setColour(juce::Colours::black.withAlpha(0.3f));
         
-        g.fillRoundedRectangle(volumePanelBounds.toFloat(), 8.0f); 
+        g.fillRoundedRectangle(volumePanelBounds.toFloat(), 6.0f); 
     }
     if (speedSlider.isVisible())
     {
-        g.setColour(juce::Colours::black.withAlpha(0.6f));
+        g.setColour(juce::Colours::black.withAlpha(0.3f));
 
-        g.fillRoundedRectangle(speedPanelBounds.toFloat(), 8.0f);
+        g.fillRoundedRectangle(speedPanelBounds.toFloat(), 6.0f);
+    }
+    if (echoSlider.isVisible())
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.3f));
+
+        g.fillRoundedRectangle(echoPanelBounds.toFloat(), 6.0f);
     }
 }
 
@@ -154,6 +182,7 @@ void PlayerGUI::resized()
 
     int muteButtonPos = getWidth() - 115;
     int speedButtonPos = getWidth() - 70;
+    int echoButtonPos = 70;
 	backwardButton.setBounds(getWidth()/2-68, y2+14, 28, 28); // centerH -> 14
 	forwardButton.setBounds(getWidth()/2+36, y2+14, 28, 28); 
     playAndPauseButton.setBounds(getWidth()/2-30, y2, 56, 56); //centerH -> 28
@@ -168,6 +197,11 @@ void PlayerGUI::resized()
     speedSlider.setBounds(speedButtonPos - 10, y2 - 28-145+30, 40, 130);
 
 
+    echoButton.setBounds(echoButtonPos, y2 + 16, 24, 24);
+    echoPanelBounds.setBounds(echoButtonPos- 15, y2 - 32 - 145 + 30, 50, 150);
+    echoSlider.setBounds(echoButtonPos - 10, y2 - 28 - 145 + 30, 40, 130);
+
+
 
 }
 
@@ -176,7 +210,7 @@ void PlayerGUI::buttonClicked(juce::Button* button)
 {
     if (button == &loadButton)
     {
-        hideVolSpeed();
+        hideSliders();
         fileChooser = std::make_unique<juce::FileChooser>(
             "Select an audio file...",
             juce::File{},
@@ -191,12 +225,17 @@ void PlayerGUI::buttonClicked(juce::Button* button)
                 {
                     if (audioPlayer)
                         audioPlayer->loadFile(file);
+
+                        playAndPauseButton.setImages(false, true, true,
+                            pauseImage, 1.0f, juce::Colours::transparentBlack,
+                            pauseImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
+                            playImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
                 }
             });
     }
     else if (button == &restartButton)
     {
-        hideVolSpeed();
+        hideSliders();
         if (audioPlayer) audioPlayer->restart();
 
         playAndPauseButton.setImages(false, true, true,
@@ -207,7 +246,7 @@ void PlayerGUI::buttonClicked(juce::Button* button)
     }
     else if (button == &stopButton)
     {
-        hideVolSpeed();
+        hideSliders();
 
         if (audioPlayer) audioPlayer->stop();
 
@@ -247,7 +286,7 @@ void PlayerGUI::buttonClicked(juce::Button* button)
     }
     else if (button == &loopButton)
     {
-        hideVolSpeed();
+        hideSliders();
         static bool isLooping = false;
         isLooping = !isLooping;
         if (isLooping) {
@@ -267,12 +306,12 @@ void PlayerGUI::buttonClicked(juce::Button* button)
         }
     }
     else if (button == &backwardButton) {
-        hideVolSpeed();
+        hideSliders();
         audioPlayer->moveBackward();
     }
 
     else if (button == &forwardButton) {
-        hideVolSpeed();
+        hideSliders();
         audioPlayer->moveForward();
     }
 
@@ -280,8 +319,7 @@ void PlayerGUI::buttonClicked(juce::Button* button)
     {
         bool volumeVisible = !volumeSlider.isVisible();
 
-        speedSlider.setVisible(false);
-        repaint(speedPanelBounds);
+        hideSliders();
 
         volumeSlider.setVisible(volumeVisible);
         muteButton.setVisible(volumeVisible);
@@ -291,19 +329,27 @@ void PlayerGUI::buttonClicked(juce::Button* button)
     {
         bool speedVisible = !speedSlider.isVisible();
 
-        volumeSlider.setVisible(false);
-        muteButton.setVisible(false);
-        repaint(volumePanelBounds);
+        hideSliders();
 
         speedSlider.setVisible(speedVisible);
         repaint(speedPanelBounds);
 
 
     }
+    else if (button == &echoButton)
+    {
+        bool echoVisible = !echoSlider.isVisible();
+        hideSliders();
+
+        echoSlider.setVisible(echoVisible);
+        repaint(echoPanelBounds);
+        
+
+    }
 
     else if (button == &playAndPauseButton)
     {
-        hideVolSpeed();
+        hideSliders();
 
         bool isPlay = audioPlayer->checkAudioPlay();
         if (isPlay)
@@ -326,7 +372,7 @@ void PlayerGUI::buttonClicked(juce::Button* button)
         
     else if (button == &goToStartButton)
     {
-        hideVolSpeed();
+        hideSliders();
         if (audioPlayer) audioPlayer->restart(); 
         playAndPauseButton.setImages(false, true, true,
             pauseImage, 1.0f, juce::Colours::transparentBlack,
@@ -335,7 +381,7 @@ void PlayerGUI::buttonClicked(juce::Button* button)
     }
     else if (button == &goToEndButton)
     {
-        hideVolSpeed();
+        hideSliders();
         if (audioPlayer)
         {
             audioPlayer->goToEnd();
@@ -377,9 +423,16 @@ void PlayerGUI::sliderValueChanged(juce::Slider* slider)
         }
     }
     else if (slider == &positionSeekBar) {
-        hideVolSpeed();
+        hideSliders();
         if (slider->isMouseOverOrDragging() && audioPlayer) {
             audioPlayer->setPosition(slider->getValue());
+        }
+    }
+    else if (slider == &echoSlider)
+    {
+        if (audioPlayer)
+        {
+            audioPlayer->setEchoMix((float)echoSlider.getValue());
         }
     }
 }
@@ -410,7 +463,7 @@ void PlayerGUI::mouseUp(const juce::MouseEvent& event)
 {
     if (event.originalComponent == this)
     {
-        hideVolSpeed();
+        hideSliders();
     }
 }
 
@@ -447,11 +500,14 @@ void PlayerGUI::timerCallback() {
 }
 
 
-void PlayerGUI::hideVolSpeed() {
+void PlayerGUI::hideSliders() {
 
     volumeSlider.setVisible(false);
+    echoSlider.setVisible(false);
     muteButton.setVisible(false);
     speedSlider.setVisible(false);
+    repaint(echoPanelBounds);
     repaint(speedPanelBounds);
     repaint(volumePanelBounds);
+
 }
