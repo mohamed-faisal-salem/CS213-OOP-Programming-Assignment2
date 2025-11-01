@@ -4,11 +4,13 @@
 PlayerAudio::PlayerAudio()
 {
     formatManager.registerBasicFormats();
+    loadLastSession();
     // Do NOT call setAudioChannels() here — the owning AudioAppComponent (MainComponent) should manage the device.
 }
 
 PlayerAudio::~PlayerAudio()
 {
+    saveLastSession();
     // No shutdownAudio() here — owning component manages audio device lifecycle.
 }
 
@@ -63,7 +65,7 @@ void PlayerAudio::loadFile(const juce::File& file)
 
         double initialRatio = lastKnownSpeed;
         resamplingSource->setResamplingRatio(initialRatio);
-
+        lastFile = file;
         transportSource.setPosition(0.0);
         transportSource.start();
         
@@ -147,17 +149,17 @@ bool PlayerAudio::checkAudioPlay() {
 
 void PlayerAudio::moveBackward() {
 	double currentPos = transportSource.getCurrentPosition();
-    if (currentPos <= 5) {
+    if (currentPos <= 10.0) {
         transportSource.setPosition(0.0);
     }
     else {
-        transportSource.setPosition(currentPos - 5.0);
+        transportSource.setPosition(currentPos - 10.0);
     }
 }
 
 void PlayerAudio::moveForward() {
 	double currentPos = transportSource.getCurrentPosition();
-	transportSource.setPosition(currentPos + 5.0);
+	transportSource.setPosition(currentPos + 10.0);
 }
 
 void PlayerAudio::setSpeed(double newSpeedRatio)
@@ -167,6 +169,59 @@ void PlayerAudio::setSpeed(double newSpeedRatio)
     {
         resamplingSource->setResamplingRatio(newSpeedRatio);
     }
+}
+
+void PlayerAudio::saveLastSession()
+{
+	if (!appProperties)
+	{
+		juce::PropertiesFile::Options options;
+		options.applicationName = "MyAudioPlayer";
+		options.filenameSuffix = "settings";
+		options.storageFormat = juce::PropertiesFile::storeAsXML;
+		appProperties = std::make_unique<juce::PropertiesFile>(options);
+	}
+
+	if (readerSource != nullptr && lastFile.existsAsFile())
+	{
+		appProperties->setValue("lastFilePath", lastFile.getFullPathName());
+		appProperties->setValue("lastPosition", transportSource.getCurrentPosition());
+		appProperties->saveIfNeeded();
+	}
+}
+
+
+
+void PlayerAudio::loadLastSession()
+{
+	if (!appProperties)
+	{
+		juce::PropertiesFile::Options options;
+		options.applicationName = "MyAudioPlayer";
+		options.filenameSuffix = "settings";
+		options.storageFormat = juce::PropertiesFile::storeAsXML;
+		appProperties = std::make_unique<juce::PropertiesFile>(options);
+	}
+
+	juce::String lastPath = appProperties->getValue("lastFilePath", "");
+	double lastPosition = appProperties->getDoubleValue("lastPosition", 0.0);
+
+	if (lastPath.isNotEmpty())
+	{
+		juce::File file(lastPath);
+		if (file.existsAsFile())
+		{
+			loadFile(file);
+			lastFile = file;
+
+			double length = transportSource.getLengthInSeconds();
+			if (lastPosition < 0.0) lastPosition = 0.0;
+			if (lastPosition > length) lastPosition = length;
+
+			transportSource.setPosition(lastPosition);
+			transportSource.stop(); 
+		}
+	}
 }
 
 double PlayerAudio::getCurrentTime() const {
