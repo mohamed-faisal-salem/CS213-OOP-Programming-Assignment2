@@ -92,8 +92,9 @@ void PlayerAudio::goToEnd()
     if (auto length = transportSource.getLengthInSeconds())
     {
         transportSource.setPosition(length - 0.01); 
+        transportSource.start();
     }
-    transportSource.stop();
+    
 }
 
 
