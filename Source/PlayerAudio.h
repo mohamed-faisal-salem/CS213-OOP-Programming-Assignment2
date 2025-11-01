@@ -28,6 +28,9 @@ public:
     bool hasStreamFinished() const;
     void goToEnd();
     void setSpeed(double newSpeedRatio);
+    double getCurrentTime() const;
+    double getLengthAudio() const;
+    void setPosition(double newPosition);
 
 private:
     // Audio
