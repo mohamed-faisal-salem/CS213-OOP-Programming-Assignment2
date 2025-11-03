@@ -16,17 +16,23 @@ PlayerAudio::~PlayerAudio()
 
 void PlayerAudio::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 {
+    storedSamplesPerBlock = samplesPerBlockExpected;
+    storedSampleRate = sampleRate;
     this->deviceSampleRate = sampleRate;
     transportSource.prepareToPlay(samplesPerBlockExpected, sampleRate);
     if (resamplingSource)
         resamplingSource->prepareToPlay(samplesPerBlockExpected, sampleRate);
-
+    if (echo)
+        echo->prepareToPlay(samplesPerBlockExpected, sampleRate);
 }
 
 void PlayerAudio::getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferToFill)
 {
-
-    if (resamplingSource)
+    if (echo)
+    {
+        echo->getNextAudioBlock(bufferToFill);
+    }
+    else if (resamplingSource)
         resamplingSource->getNextAudioBlock(bufferToFill);
     else
         transportSource.getNextAudioBlock(bufferToFill);
@@ -47,6 +53,8 @@ void PlayerAudio::getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferTo
 
 void PlayerAudio::releaseResources()
 {
+    if (echo)
+        echo->releaseResources();
     if (resamplingSource)
         resamplingSource->releaseResources();
     transportSource.releaseResources();
@@ -73,6 +81,11 @@ void PlayerAudio::loadFile(const juce::File& file)
         double initialRatio = lastKnownSpeed;
         resamplingSource->setResamplingRatio(initialRatio);
         lastFile = file;
+
+        echo = std::make_unique<Echo>(resamplingSource.get());
+        echo->prepareToPlay(storedSamplesPerBlock, storedSampleRate);
+
+
         transportSource.setPosition(0.0);
         transportSource.start();
         
@@ -103,7 +116,7 @@ void PlayerAudio::goToEnd()
 { 
     if (auto length = transportSource.getLengthInSeconds())
     {
-        transportSource.setPosition(length); 
+        transportSource.setPosition(length-0.1); 
     }
     
 }
@@ -274,6 +287,7 @@ void PlayerAudio::loadLastSession()
 
 			transportSource.setPosition(lastPosition);
 			transportSource.stop(); 
+            isPlay = true;
 		}
 	}
 }
@@ -289,3 +303,12 @@ void PlayerAudio::setPosition(double newPosition) {
     transportSource.setPosition(newPosition);
 }
 
+
+
+void PlayerAudio::setEchoMix(float mix)
+{
+    if (echo)
+    {
+        echo->setMixLevel(mix);
+    }
+}
