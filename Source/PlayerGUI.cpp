@@ -3,7 +3,7 @@ PlayerGUI::PlayerGUI()
 {
     
     // Add buttons
-    for (auto* btn : { &loadButton, &restartButton, &stopButton, &goToStartButton, &goToEndButton })
+    for (auto* btn : { &loadButton, &restartButton, &stopButton, &goToStartButton, &goToEndButton, &LoopPointButton })
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
@@ -133,6 +133,33 @@ void PlayerGUI::paint(juce::Graphics& g)
 
         g.fillRoundedRectangle(speedPanelBounds.toFloat(), 8.0f);
     }
+
+    
+    if (audioPlayer != nullptr)
+    {
+        double start = audioPlayer->getloopstart(); 
+        double end = audioPlayer->getloopend();
+        double totalLength = audioPlayer->getLengthAudio();
+
+        if (totalLength > 0.0 && (start >= 0.0 || end >= 0.0))
+        {
+            g.setColour(juce::Colours::yellow);
+            auto sliderBounds = positionSeekBar.getBounds().toFloat();
+
+            const float DotSize = 12.0f;
+            const float y = sliderBounds.getCentreY() - DotSize / 2.0f;
+
+            auto drawMarker = [&](double t)
+                {
+                    float x = (float)(sliderBounds.getX() + (t / totalLength) * sliderBounds.getWidth());
+                    g.fillEllipse(x - DotSize / 2.0f, y, DotSize, DotSize);
+                };
+
+            if (start >= 0.0) drawMarker(start);
+            if (end >= 0.0) drawMarker(end);
+        }
+    }
+
 }
 
 void PlayerGUI::resized()
@@ -158,6 +185,7 @@ void PlayerGUI::resized()
 	forwardButton.setBounds(getWidth()/2+36, y2+14, 28, 28); 
     playAndPauseButton.setBounds(getWidth()/2-30, y2, 56, 56); //centerH -> 28
     loopButton.setBounds(getWidth()/2+80, y2+14, 28, 28); //centerH -> 14
+    LoopPointButton.setBounds(getWidth()/2-200, y2+12 , 100, 40);
     volumeSlider.setBounds(muteButtonPos-120,y2-26 , 220, 24);
     muteButton.setBounds(muteButtonPos-152, y2-26, 24, 24); //centerH -> 12
     sound.setBounds(muteButtonPos, y2 + 16, 24, 24);
@@ -265,6 +293,19 @@ void PlayerGUI::buttonClicked(juce::Button* button)
         if (audioPlayer) {
             audioPlayer->setLooping(isLooping);
         }
+    }
+    else if (button == &LoopPointButton) {
+        
+        
+        
+        
+        if (audioPlayer) {
+            double Pos = audioPlayer->getCurrentPosition();
+            audioPlayer->LoopPoint(Pos);
+            
+           repaint(positionSeekBar.getBounds());
+        }
+
     }
     else if (button == &backwardButton) {
         hideVolSpeed();

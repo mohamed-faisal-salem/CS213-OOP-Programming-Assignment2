@@ -36,6 +36,13 @@ void PlayerAudio::getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferTo
         transportSource.start();
         
     }
+    if (LoopStart >= 0.0 && LoopEnd > LoopStart && LoopPointEnabled)
+    {
+        if (transportSource.getCurrentPosition() >= LoopEnd)
+            transportSource.setPosition(LoopStart);
+    }
+
+    checkLoop();
 }
 
 void PlayerAudio::releaseResources()
@@ -115,6 +122,53 @@ void PlayerAudio::setLooping(bool doLoop)
 {
     isLooping = doLoop;
 
+}
+
+void PlayerAudio::LoopPoint(double currentPos)
+{
+    LoopClick++;
+    if (LoopClick == 1) {
+        LoopStart = currentPos;
+        LoopEnd = -1.0;
+        LoopPointEnabled = false;
+        
+    }
+    else if (LoopClick == 2) {
+        LoopEnd = currentPos;
+        if (LoopEnd > LoopStart) {
+            LoopPointEnabled = true;
+           
+        }
+        else 
+        {
+            
+            clearLoop();
+        }
+    }
+    else
+    {
+        clearLoop();
+    }
+}
+
+void PlayerAudio::clearLoop() 
+{
+    LoopPointEnabled = false;
+    LoopClick = 0;
+    LoopStart = -1.0;
+    LoopEnd = -1.0;
+    
+}
+
+void PlayerAudio::checkLoop()
+{
+    if (LoopPointEnabled) {
+        double currentPos = transportSource.getCurrentPosition();
+        if (currentPos>=LoopEnd)
+        {
+            transportSource.setPosition(LoopStart);
+        }
+    }
 }
 
 bool PlayerAudio::hasStreamFinished() const

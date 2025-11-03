@@ -32,6 +32,7 @@ private:
     juce::TextButton loadButton{ "Load Files" };
     juce::TextButton restartButton{ "Restart" };
     juce::TextButton stopButton{ "Stop" };
+    juce::TextButton LoopPointButton{ "A-B Loop" };
     /*juce::TextButton muteButton{ "Mute" };*/
     juce::ImageButton loopButton;
     juce::Image loopOn;
@@ -67,6 +68,9 @@ private:
     // Event handlers
     void buttonClicked(juce::Button* button) override;
     void sliderValueChanged(juce::Slider* slider) override;
+
+
+  
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerGUI)
 };

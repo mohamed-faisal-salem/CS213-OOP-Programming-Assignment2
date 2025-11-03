@@ -23,6 +23,9 @@ public:
     bool checkAudioPlay();
     bool isCurrentlyMuted() const;
     void setLooping(bool doLoop);
+    void LoopPoint(double currentPos);
+    void clearLoop();
+    void checkLoop();
     void moveForward();
     void moveBackward();
     bool hasStreamFinished() const;
@@ -34,6 +37,12 @@ public:
     double getLengthAudio() const;
     void setPosition(double newPosition);
 
+    double getCurrentPosition() const {
+        return transportSource.getCurrentPosition();
+    }
+
+    double getloopstart()const { return LoopStart; }
+    double getloopend()const { return LoopEnd; }
 private:
     // Audio
     double deviceSampleRate = 0.0;
@@ -44,6 +53,12 @@ private:
     bool isMuted = false;
     bool isPlay = false;
     bool isLooping = false;
+    bool LoopPointEnabled = false;
+    int LoopClick = 0;
+    double LoopStart = -1.0;
+    double LoopEnd = -1.0;
+    
+   
     float lastKnownGain = 0.5f;
     float lastKnownSpeed = 1.0f;
 	juce::File lastFile;
