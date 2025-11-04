@@ -117,7 +117,7 @@ PlayerGUI::PlayerGUI()
     volumeSlider.setVisible(false);
     muteButton.setVisible(false);
 
-    addMouseListener(this, false);
+    addMouseListener(this, true);
 
     // speed
     speedImage = juce::ImageFileFormat::loadFrom(BinaryData::speed_png, BinaryData::speed_pngSize);
@@ -154,30 +154,24 @@ void PlayerGUI::mouseDown(const juce::MouseEvent& e)
 	if (audioPlayer == nullptr)
 		return;
 
-	double totalLength = audioPlayer->getLengthAudio();
-	if (totalLength <= 0.0)
-		return;
-
-	auto sliderBounds = positionSeekBar.getBounds().toFloat();
-	float width = sliderBounds.getWidth();
-	float clickX = (float)e.x;
-
 	const auto& markers = audioPlayer->getMarkers();
+	double totalLength = audioPlayer->getLengthAudio();
 
-	// Detect if click is near a marker
-	for (int i = 0; i < (int)markers.size(); ++i)
+	auto sliderBounds = positionSeekBar.getBounds();
+	float width = (float)sliderBounds.getWidth();
+
+	for (size_t i = 0; i < markers.size(); ++i)
 	{
 		float markerX = (float)(sliderBounds.getX() + (markers[i] / totalLength) * width);
+		float clickX = e.position.x;
+
 		if (std::abs(markerX - clickX) < 6.0f)
 		{
-			audioPlayer->goToMarker(i);
+			audioPlayer->goToMarker((int)i);
+			repaint();
 			return;
 		}
 	}
-
-	// Otherwise, normal click seeks playback
-	double newTime = ((clickX - sliderBounds.getX()) / width) * totalLength;
-	audioPlayer->setPosition(newTime);
 }
 
 
@@ -204,26 +198,32 @@ void PlayerGUI::paint(juce::Graphics& g)
         g.fillRoundedRectangle(echoPanelBounds.toFloat(), 6.0f);
     }
 
-    
 	if (audioPlayer != nullptr)
 	{
+		double start = audioPlayer->getloopstart();
+		double end = audioPlayer->getloopend();
 		double totalLength = audioPlayer->getLengthAudio();
-		if (totalLength > 0.0)
+
+		if (totalLength > 0.0 && (start >= 0.0 || end >= 0.0))
 		{
 			g.setColour(juce::Colours::yellow);
 			auto sliderBounds = positionSeekBar.getBounds().toFloat();
 
-			const float DotSize = 10.0f;
+			const float DotSize = 12.0f;
 			const float y = sliderBounds.getCentreY() - DotSize / 2.0f;
 
-			// Draw all markers
-			for (double markerTime : markerPositions)
-			{
-				float x = (float)(sliderBounds.getX() + (markerTime / totalLength) * sliderBounds.getWidth());
-				g.fillEllipse(x - DotSize / 2.0f, y - 10.0f, DotSize, DotSize); // slightly above the bar
-			}
+			auto drawMarker = [&](double t)
+				{
+					float x = (float)(sliderBounds.getX() + (t / totalLength) * sliderBounds.getWidth());
+					g.fillEllipse(x - DotSize / 2.0f, y, DotSize, DotSize);
+				};
+
+			if (start >= 0.0) drawMarker(start);
+			if (end >= 0.0) drawMarker(end);
 		}
 	}
+
+	
 
 	if (audioPlayer != nullptr)
 	{
