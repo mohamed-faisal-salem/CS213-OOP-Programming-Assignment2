@@ -26,6 +26,7 @@ public:
     // Allow MainComponent to inject the PlayerAudio instance
     void setAudioPlayer(PlayerAudio* player);
     void mouseUp(const juce::MouseEvent& event) override;
+    void mouseDown(const juce::MouseEvent& event) override;
 private:
     PlayerAudio* audioPlayer = nullptr;
     // GUI Controls
@@ -66,9 +67,14 @@ private:
     juce::Slider echoSlider;
     juce::ImageButton echoButton;
     juce::Image echoImage;
+    juce::TextButton addMarkerButton{ "Add Marker" };
+
+    void addMarker(double timeInSeconds);
+    std::vector<double> markerPositions;
 
     void hideSliders();
     std::unique_ptr<juce::FileChooser> fileChooser;
+    
     // Event handlers
     void buttonClicked(juce::Button* button) override;
     void sliderValueChanged(juce::Slider* slider) override;

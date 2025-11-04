@@ -38,6 +38,16 @@ PlayerGUI::PlayerGUI()
 
 
 
+	addAndMakeVisible(addMarkerButton);
+	addMarkerButton.onClick = [this]()
+		{
+			if (audioPlayer)
+			{
+				audioPlayer->addMarker();
+				repaint();
+			}
+		};
+
 
 
     //position ProgressBar and Current Time Position
@@ -139,6 +149,38 @@ PlayerGUI::~PlayerGUI()
 {
 }
 
+void PlayerGUI::mouseDown(const juce::MouseEvent& e)
+{
+	if (audioPlayer == nullptr)
+		return;
+
+	double totalLength = audioPlayer->getLengthAudio();
+	if (totalLength <= 0.0)
+		return;
+
+	auto sliderBounds = positionSeekBar.getBounds().toFloat();
+	float width = sliderBounds.getWidth();
+	float clickX = (float)e.x;
+
+	const auto& markers = audioPlayer->getMarkers();
+
+	// Detect if click is near a marker
+	for (int i = 0; i < (int)markers.size(); ++i)
+	{
+		float markerX = (float)(sliderBounds.getX() + (markers[i] / totalLength) * width);
+		if (std::abs(markerX - clickX) < 6.0f)
+		{
+			audioPlayer->goToMarker(i);
+			return;
+		}
+	}
+
+	// Otherwise, normal click seeks playback
+	double newTime = ((clickX - sliderBounds.getX()) / width) * totalLength;
+	audioPlayer->setPosition(newTime);
+}
+
+
 void PlayerGUI::paint(juce::Graphics& g)
 {
     g.fillAll(juce::Colours::darkslategrey);
@@ -163,30 +205,56 @@ void PlayerGUI::paint(juce::Graphics& g)
     }
 
     
-    if (audioPlayer != nullptr)
-    {
-        double start = audioPlayer->getloopstart(); 
-        double end = audioPlayer->getloopend();
-        double totalLength = audioPlayer->getLengthAudio();
+	if (audioPlayer != nullptr)
+	{
+		double totalLength = audioPlayer->getLengthAudio();
+		if (totalLength > 0.0)
+		{
+			g.setColour(juce::Colours::yellow);
+			auto sliderBounds = positionSeekBar.getBounds().toFloat();
 
-        if (totalLength > 0.0 && (start >= 0.0 || end >= 0.0))
-        {
-            g.setColour(juce::Colours::yellow);
-            auto sliderBounds = positionSeekBar.getBounds().toFloat();
+			const float DotSize = 10.0f;
+			const float y = sliderBounds.getCentreY() - DotSize / 2.0f;
 
-            const float DotSize = 12.0f;
-            const float y = sliderBounds.getCentreY() - DotSize / 2.0f;
+			// Draw all markers
+			for (double markerTime : markerPositions)
+			{
+				float x = (float)(sliderBounds.getX() + (markerTime / totalLength) * sliderBounds.getWidth());
+				g.fillEllipse(x - DotSize / 2.0f, y - 10.0f, DotSize, DotSize); // slightly above the bar
+			}
+		}
+	}
 
-            auto drawMarker = [&](double t)
-                {
-                    float x = (float)(sliderBounds.getX() + (t / totalLength) * sliderBounds.getWidth());
-                    g.fillEllipse(x - DotSize / 2.0f, y, DotSize, DotSize);
-                };
+	if (audioPlayer != nullptr)
+	{
+		const auto& markers = audioPlayer->getMarkers();
+		double totalLength = audioPlayer->getLengthAudio();
 
-            if (start >= 0.0) drawMarker(start);
-            if (end >= 0.0) drawMarker(end);
-        }
-    }
+		if (totalLength > 0.0 && !markers.empty())
+		{
+			g.setColour(juce::Colours::orange);
+			auto sliderBounds = positionSeekBar.getBounds().toFloat();
+			float barY = sliderBounds.getY();
+			float barHeight = sliderBounds.getHeight();
+
+			for (size_t i = 0; i < markers.size(); ++i)
+			{
+				double time = markers[i];
+				float x = (float)(sliderBounds.getX() + (time / totalLength) * sliderBounds.getWidth());
+
+				// Draw a small triangle marker
+				juce::Path triangle;
+				triangle.addTriangle(x - 4, barY - 6, x + 4, barY - 6, x, barY - 1);
+				g.fillPath(triangle);
+
+				// Optional: label (M1, M2, etc.)
+				g.setFont(10.0f);
+				g.drawFittedText("M" + juce::String(i + 1),
+					(int)x - 10, (int)(barY - 20), 20, 10,
+					juce::Justification::centred, 1);
+			}
+		}
+	}
 
 }
 
@@ -199,6 +267,7 @@ void PlayerGUI::resized()
     goToStartButton.setBounds(x+100, y, 80, 40);
     goToEndButton.setBounds(x+200, y, 80, 40);
     stopButton.setBounds(x, y, 80, 40);
+    addMarkerButton.setBounds(x + 300, y, 80, 40);
 
 	int y2 = getHeight() - 70; //2nd row of buttons y
 
@@ -229,7 +298,7 @@ void PlayerGUI::resized()
     echoPanelBounds.setBounds(echoButtonPos- 15, y2 - 32 - 145 + 30, 50, 150);
     echoSlider.setBounds(echoButtonPos - 10, y2 - 28 - 145 + 30, 40, 130);
 
-
+    
 
 }
 
@@ -429,6 +498,16 @@ void PlayerGUI::buttonClicked(juce::Button* button)
 
         }
     }
+
+	else if (button == &addMarkerButton)
+	{
+		if (audioPlayer)
+		{
+			double time = audioPlayer->getCurrentTime();
+			addMarker(time);
+		}
+	}
+
 }
 
 void PlayerGUI::sliderValueChanged(juce::Slider* slider)
@@ -551,4 +630,19 @@ void PlayerGUI::hideSliders() {
     repaint(speedPanelBounds);
     repaint(volumePanelBounds);
 
+}
+
+void PlayerGUI::addMarker(double timeInSeconds)
+{
+	if (audioPlayer)
+	{
+		for (auto m : markerPositions)
+		{
+			if (std::abs(m - timeInSeconds) < 0.2) 
+				return;
+		}
+
+		markerPositions.push_back(timeInSeconds);
+		repaint(positionSeekBar.getBounds());
+	}
 }

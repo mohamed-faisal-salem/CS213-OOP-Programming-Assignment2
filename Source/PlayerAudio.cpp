@@ -312,3 +312,21 @@ void PlayerAudio::setEchoMix(float mix)
         echo->setMixLevel(mix);
     }
 }
+
+void PlayerAudio::addMarker()
+{
+	double currentPos = transportSource.getCurrentPosition();
+	markers.push_back(currentPos);
+	std::sort(markers.begin(), markers.end()); // keep them sorted by time
+}
+
+void PlayerAudio::goToMarker(int index)
+{
+	if (index >= 0 && index < static_cast<int>(markers.size()))
+		transportSource.setPosition(markers[index]);
+}
+
+const std::vector<double>& PlayerAudio::getMarkers() const
+{
+	return markers;
+}

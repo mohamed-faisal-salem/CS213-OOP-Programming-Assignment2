@@ -43,6 +43,11 @@ public:
         return transportSource.getCurrentPosition();
     }
 
+    std::vector<double> markers;
+	void addMarker();
+	void goToMarker(int index);
+	const std::vector<double>& getMarkers() const;
+
     double getloopstart()const { return LoopStart; }
     double getloopend()const { return LoopEnd; }
 private:
