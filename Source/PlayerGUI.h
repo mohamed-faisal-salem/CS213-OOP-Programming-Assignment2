@@ -35,11 +35,15 @@ private:
 class PlayerGUI : public juce::Component,
     public juce::Button::Listener,
     public juce::Slider::Listener,
-    public juce::MouseListener
+    public juce::MouseListener,
+    public juce::Timer
 {
 public:
     PlayerGUI();
     ~PlayerGUI() override;
+
+
+    void timerCallback() override;
 
     void resized() override;
     void paint(juce::Graphics& g) override;
@@ -52,15 +56,14 @@ public:
     // Allow MainComponent to inject the PlayerAudio instance
     void setAudioPlayer(PlayerAudio* player);
     void mouseUp(const juce::MouseEvent& event) override;
-
-   
-
+    void mouseDown(const juce::MouseEvent& event) override;
 private:
     PlayerAudio* audioPlayer = nullptr;
     // GUI Controls
     juce::TextButton loadButton{ "Load Files" };
     juce::TextButton restartButton{ "Restart" };
     juce::TextButton stopButton{ "Stop" };
+    juce::TextButton LoopPointButton{ "A-B Loop" };
     /*juce::TextButton muteButton{ "Mute" };*/
     juce::ImageButton loopButton;
     juce::Image loopOn;
@@ -83,10 +86,23 @@ private:
     juce::Image soundOffImage;
     juce::Rectangle<int> volumePanelBounds;
     juce::Rectangle<int> speedPanelBounds;
+    juce::Rectangle<int> echoPanelBounds;
     juce::Slider speedSlider;
     juce::Label speedLabel;
     juce::ImageButton speedButton;
     juce::Image speedImage;
+    juce::Label currentTime;
+    juce::Label totalTime;
+    juce::Slider positionSeekBar;
+    juce::Slider echoSlider;
+    juce::ImageButton echoButton;
+    juce::Image echoImage;
+    juce::TextButton addMarkerButton{ "Add Marker" };
+
+    void addMarker(double timeInSeconds);
+    std::vector<double> markerPositions;
+
+    void hideSliders();
     
     //Metadata Labels
     juce::Label titleLabel;
@@ -107,6 +123,9 @@ private:
     // Event handlers
     void buttonClicked(juce::Button* button) override;
     void sliderValueChanged(juce::Slider* slider) override;
+
+
+  
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlayerGUI)
 };

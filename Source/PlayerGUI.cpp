@@ -3,7 +3,7 @@ PlayerGUI::PlayerGUI()
 {
     
     // Add buttons
-    for (auto* btn : { &loadButton, &restartButton, &stopButton, &goToStartButton, &goToEndButton })
+    for (auto* btn : { &loadButton, &restartButton, &stopButton, &goToStartButton, &goToEndButton, &LoopPointButton })
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
@@ -15,6 +15,55 @@ PlayerGUI::PlayerGUI()
         btn->addListener(this);
         addAndMakeVisible(btn);
     }
+
+    //echo
+    addAndMakeVisible(echoSlider);
+    echoSlider.addListener(this);
+    echoSlider.setSliderStyle(juce::Slider::SliderStyle::LinearVertical);
+    echoSlider.setTextBoxStyle(juce::Slider::TextBoxAbove,
+        false,
+        40,
+        20);
+    echoSlider.setRange(0.0,1.0,0.05);
+    echoSlider.setValue(0.0);
+    echoSlider.setVisible(false);
+
+    addAndMakeVisible(echoButton);
+    echoImage = juce::ImageFileFormat::loadFrom(BinaryData::microphone_png, BinaryData::microphone_pngSize);
+    echoButton.setImages(false, true, true,
+        echoImage, 1.0f, juce::Colours::transparentBlack,
+        echoImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
+        echoImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
+    echoButton.addListener(this);
+
+
+
+	addAndMakeVisible(addMarkerButton);
+	addMarkerButton.onClick = [this]()
+		{
+			if (audioPlayer)
+			{
+				audioPlayer->addMarker();
+				repaint();
+			}
+		};
+
+
+
+    //position ProgressBar and Current Time Position
+    addAndMakeVisible(positionSeekBar);
+    positionSeekBar.setSliderStyle(juce::Slider::SliderStyle::LinearHorizontal);
+    positionSeekBar.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
+    positionSeekBar.addListener(this);
+
+
+    addAndMakeVisible(currentTime);
+    addAndMakeVisible(totalTime);
+    currentTime.setText("00:00:00", juce::dontSendNotification);
+    totalTime.setText("00:00:00", juce::dontSendNotification);
+
+    startTimerHz(10);
+    
 
     //mute button
     soundOnImage = juce::ImageFileFormat::loadFrom(BinaryData::Mute_png, BinaryData::Mute_pngSize);
@@ -34,9 +83,9 @@ PlayerGUI::PlayerGUI()
     pauseImage = juce::ImageFileFormat::loadFrom(BinaryData::paused_png, BinaryData::paused_pngSize);
     playImage = juce::ImageFileFormat::loadFrom(BinaryData::play_png, BinaryData::play_pngSize);
     playAndPauseButton.setImages(false, true, true,
-        pauseImage, 1.0f, juce::Colours::transparentBlack,
-        pauseImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
-        playImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
+        playImage, 1.0f, juce::Colours::transparentBlack,
+        playImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
+        pauseImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
 
     //loop
     loopOff = juce::ImageFileFormat::loadFrom(BinaryData::play_once_on_png, BinaryData::play_once_on_pngSize);
@@ -68,7 +117,7 @@ PlayerGUI::PlayerGUI()
     volumeSlider.setVisible(false);
     muteButton.setVisible(false);
 
-    addMouseListener(this, false);
+    addMouseListener(this, true);
 
     // speed
     speedImage = juce::ImageFileFormat::loadFrom(BinaryData::speed_png, BinaryData::speed_pngSize);
@@ -133,7 +182,7 @@ PlayerGUI::PlayerGUI()
                 juce::File selectedFile(playlistFiles[index]);
                 if (selectedFile.existsAsFile())
                 {
-                    audioPlayer->loadFile(selectedFile);
+                    audioPlayer->loadFile(selectedFile, true);
 
                     // Update metadata
                     auto Metadata = audioPlayer->getMetadata();
@@ -159,22 +208,113 @@ PlayerGUI::~PlayerGUI()
 {
 }
 
+void PlayerGUI::mouseDown(const juce::MouseEvent& e)
+{
+	if (audioPlayer == nullptr)
+		return;
+
+	const auto& markers = audioPlayer->getMarkers();
+	double totalLength = audioPlayer->getLengthAudio();
+
+	auto sliderBounds = positionSeekBar.getBounds();
+	float width = (float)sliderBounds.getWidth();
+
+	for (size_t i = 0; i < markers.size(); ++i)
+	{
+		float markerX = (float)(sliderBounds.getX() + (markers[i] / totalLength) * width);
+		float clickX = e.position.x;
+
+		if (std::abs(markerX - clickX) < 6.0f)
+		{
+			audioPlayer->goToMarker((int)i);
+			repaint();
+			return;
+		}
+	}
+}
+
+
 void PlayerGUI::paint(juce::Graphics& g)
 {
     g.fillAll(juce::Colours::darkslategrey);
 
     if (volumeSlider.isVisible())
     {
-        g.setColour(juce::Colours::black.withAlpha(0.4f));
+        g.setColour(juce::Colours::black.withAlpha(0.3f));
         
         g.fillRoundedRectangle(volumePanelBounds.toFloat(), 6.0f); 
     }
     if (speedSlider.isVisible())
     {
-        g.setColour(juce::Colours::black.withAlpha(0.4f));
+        g.setColour(juce::Colours::black.withAlpha(0.3f));
 
         g.fillRoundedRectangle(speedPanelBounds.toFloat(), 6.0f);
     }
+    if (echoSlider.isVisible())
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.3f));
+
+        g.fillRoundedRectangle(echoPanelBounds.toFloat(), 6.0f);
+    }
+
+	if (audioPlayer != nullptr)
+	{
+		double start = audioPlayer->getloopstart();
+		double end = audioPlayer->getloopend();
+		double totalLength = audioPlayer->getLengthAudio();
+
+		if (totalLength > 0.0 && (start >= 0.0 || end >= 0.0))
+		{
+			g.setColour(juce::Colours::yellow);
+			auto sliderBounds = positionSeekBar.getBounds().toFloat();
+
+			const float DotSize = 12.0f;
+			const float y = sliderBounds.getCentreY() - DotSize / 2.0f;
+
+			auto drawMarker = [&](double t)
+				{
+					float x = (float)(sliderBounds.getX() + (t / totalLength) * sliderBounds.getWidth());
+					g.fillEllipse(x - DotSize / 2.0f, y, DotSize, DotSize);
+				};
+
+			if (start >= 0.0) drawMarker(start);
+			if (end >= 0.0) drawMarker(end);
+		}
+	}
+
+	
+
+	if (audioPlayer != nullptr)
+	{
+		const auto& markers = audioPlayer->getMarkers();
+		double totalLength = audioPlayer->getLengthAudio();
+
+		if (totalLength > 0.0 && !markers.empty())
+		{
+			g.setColour(juce::Colours::orange);
+			auto sliderBounds = positionSeekBar.getBounds().toFloat();
+			float barY = sliderBounds.getY();
+			float barHeight = sliderBounds.getHeight();
+
+			for (size_t i = 0; i < markers.size(); ++i)
+			{
+				double time = markers[i];
+				float x = (float)(sliderBounds.getX() + (time / totalLength) * sliderBounds.getWidth());
+
+				// Draw a small triangle marker
+				juce::Path triangle;
+				triangle.addTriangle(x - 4, barY - 6, x + 4, barY - 6, x, barY - 1);
+				g.fillPath(triangle);
+
+				// Optional: label (M1, M2, etc.)
+				g.setFont(10.0f);
+				g.drawFittedText("M" + juce::String(i + 1),
+					(int)x - 10, (int)(barY - 20), 20, 10,
+					juce::Justification::centred, 1);
+			}
+		}
+	}
+
 }
 
 void PlayerGUI::resized()
@@ -194,23 +334,39 @@ void PlayerGUI::resized()
     goToStartButton.setBounds(x+100, y, 80, 40);
     goToEndButton.setBounds(x+200, y, 80, 40);
     stopButton.setBounds(x, y, 80, 40);
+    addMarkerButton.setBounds(x + 300, y, 80, 40);
 
 	int y2 = getHeight() - 70; //2nd row of buttons y
+
+
+    currentTime.setBounds(30, y2 - 50, 90, 30);
+    totalTime.setBounds(getWidth() - 75, y2 - 50, 90, 30);
+    positionSeekBar.setBounds(80, y2 - 50, getWidth() - 160, 30);
+
     int muteButtonPos = getWidth() - 115;
     int speedButtonPos = getWidth() - 70;
+    int echoButtonPos = 70;
 	backwardButton.setBounds(getWidth()/2-68, y2+14, 28, 28); // centerH -> 14
 	forwardButton.setBounds(getWidth()/2+36, y2+14, 28, 28); 
     playAndPauseButton.setBounds(getWidth()/2-30, y2, 56, 56); //centerH -> 28
     loopButton.setBounds(getWidth()/2+80, y2+14, 28, 28); //centerH -> 14
+    LoopPointButton.setBounds(getWidth()/2-200, y2+12 , 100, 40);
     volumeSlider.setBounds(muteButtonPos-120,y2-26 , 220, 24);
     muteButton.setBounds(muteButtonPos-152, y2-26, 24, 24); //centerH -> 12
     sound.setBounds(muteButtonPos, y2 + 16, 24, 24);
     volumePanelBounds.setBounds(muteButtonPos-164, y2-32, 270, 35);
 
-
     speedButton.setBounds(speedButtonPos, y2 + 16, 24, 24);
     speedPanelBounds.setBounds(speedButtonPos-15, y2 - 32-145+30, 50, 150);
     speedSlider.setBounds(speedButtonPos - 10, y2 - 28-145+30, 40, 130);
+
+
+    echoButton.setBounds(echoButtonPos, y2 + 16, 24, 24);
+    echoPanelBounds.setBounds(echoButtonPos- 15, y2 - 32 - 145 + 30, 50, 150);
+    echoSlider.setBounds(echoButtonPos - 10, y2 - 28 - 145 + 30, 40, 130);
+
+    
+
 }
 
 
@@ -218,6 +374,7 @@ void PlayerGUI::buttonClicked(juce::Button* button)
 {
     if (button == &loadButton)
     {
+        hideSliders();
         fileChooser = std::make_unique<juce::FileChooser>(
             "Select an audio file...",
             juce::File{},
@@ -245,17 +402,36 @@ void PlayerGUI::buttonClicked(juce::Button* button)
 					albumLabel.setText("Album: " + Metadata.album, juce::dontSendNotification);
 					genreLabel.setText("Genre: " + Metadata.genre, juce::dontSendNotification);
 					yearLabel.setText("Year: " + Metadata.year, juce::dontSendNotification);
+
+                        playAndPauseButton.setImages(false, true, true,
+                            pauseImage, 1.0f, juce::Colours::transparentBlack,
+                            pauseImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
+                            playImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
                 }
             });
     }
     else if (button == &restartButton)
     {
+        hideSliders();
         if (audioPlayer) audioPlayer->restart();
+
+        playAndPauseButton.setImages(false, true, true,
+            pauseImage, 1.0f, juce::Colours::transparentBlack,
+            pauseImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
+            playImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
 
     }
     else if (button == &stopButton)
     {
+        hideSliders();
+
         if (audioPlayer) audioPlayer->stop();
+
+        playAndPauseButton.setImages(false, true, true,
+            playImage, 1.0f, juce::Colours::transparentBlack,
+            playImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
+            pauseImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
+
     }
     else if (button == &muteButton)
     {
@@ -287,6 +463,7 @@ void PlayerGUI::buttonClicked(juce::Button* button)
     }
     else if (button == &loopButton)
     {
+        hideSliders();
         static bool isLooping = false;
         isLooping = !isLooping;
         if (isLooping) {
@@ -305,11 +482,26 @@ void PlayerGUI::buttonClicked(juce::Button* button)
             audioPlayer->setLooping(isLooping);
         }
     }
+    else if (button == &LoopPointButton) {
+        
+        
+        
+        
+        if (audioPlayer) {
+            double Pos = audioPlayer->getCurrentPosition();
+            audioPlayer->LoopPoint(Pos);
+            
+           repaint(positionSeekBar.getBounds());
+        }
+
+    }
     else if (button == &backwardButton) {
+        hideSliders();
         audioPlayer->moveBackward();
     }
 
     else if (button == &forwardButton) {
+        hideSliders();
         audioPlayer->moveForward();
     }
 
@@ -317,8 +509,7 @@ void PlayerGUI::buttonClicked(juce::Button* button)
     {
         bool volumeVisible = !volumeSlider.isVisible();
 
-        speedSlider.setVisible(false);
-        repaint(speedPanelBounds);
+        hideSliders();
 
         volumeSlider.setVisible(volumeVisible);
         muteButton.setVisible(volumeVisible);
@@ -328,18 +519,27 @@ void PlayerGUI::buttonClicked(juce::Button* button)
     {
         bool speedVisible = !speedSlider.isVisible();
 
-        volumeSlider.setVisible(false);
-        muteButton.setVisible(false);
-        repaint(volumePanelBounds);
+        hideSliders();
 
         speedSlider.setVisible(speedVisible);
         repaint(speedPanelBounds);
 
 
     }
+    else if (button == &echoButton)
+    {
+        bool echoVisible = !echoSlider.isVisible();
+        hideSliders();
+
+        echoSlider.setVisible(echoVisible);
+        repaint(echoPanelBounds);
+        
+
+    }
 
     else if (button == &playAndPauseButton)
     {
+        hideSliders();
 
         bool isPlay = audioPlayer->checkAudioPlay();
         if (isPlay)
@@ -362,15 +562,32 @@ void PlayerGUI::buttonClicked(juce::Button* button)
         
     else if (button == &goToStartButton)
     {
+        hideSliders();
         if (audioPlayer) audioPlayer->restart(); 
+        playAndPauseButton.setImages(false, true, true,
+            pauseImage, 1.0f, juce::Colours::transparentBlack,
+            pauseImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
+            playImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
     }
     else if (button == &goToEndButton)
     {
+        hideSliders();
         if (audioPlayer)
         {
             audioPlayer->goToEnd();
+
         }
     }
+
+	else if (button == &addMarkerButton)
+	{
+		if (audioPlayer)
+		{
+			double time = audioPlayer->getCurrentTime();
+			addMarker(time);
+		}
+	}
+
 }
 
 void PlayerGUI::sliderValueChanged(juce::Slider* slider)
@@ -396,20 +613,30 @@ void PlayerGUI::sliderValueChanged(juce::Slider* slider)
         }
     }
     else if (slider == &speedSlider)
+    {
+        if (audioPlayer)
         {
-            if (audioPlayer)
-            {
-                // 1. ابعت القيمة الجديدة لموديول الصوت
-                audioPlayer->setSpeed(speedSlider.getValue());
+            audioPlayer->setSpeed(speedSlider.getValue());
 
-                // 2. حدّث الـ Label
-                juce::String speedString = "Speed: " + juce::String(speedSlider.getValue(), 2) + "x";
-                speedLabel.setText(speedString, juce::dontSendNotification);
-            }
+            juce::String speedString = "Speed: " + juce::String(speedSlider.getValue(), 2) + "x";
+            speedLabel.setText(speedString, juce::dontSendNotification);
+        }
+    }
+    else if (slider == &positionSeekBar) {
+        hideSliders();
+        if (slider->isMouseOverOrDragging() && audioPlayer) {
+            audioPlayer->setPosition(slider->getValue());
+        }
+    }
+    else if (slider == &echoSlider)
+    {
+        if (audioPlayer)
+        {
+            audioPlayer->setEchoMix((float)echoSlider.getValue());
+        }
     }
 }
 
-// New: forward audio calls to the injected PlayerAudio instance
 void PlayerGUI::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
 {
     if (audioPlayer) audioPlayer->prepareToPlay(samplesPerBlockExpected, sampleRate);
@@ -436,16 +663,66 @@ void PlayerGUI::mouseUp(const juce::MouseEvent& event)
 {
     if (event.originalComponent == this)
     {
-        if (volumeSlider.isVisible())
-        {
-            volumeSlider.setVisible(false);
-            muteButton.setVisible(false);
-            repaint(volumePanelBounds);
-        }
-        if (speedSlider.isVisible())
-        {
-            speedSlider.setVisible(false);
-            repaint(speedPanelBounds);
-        }
+        hideSliders();
     }
+}
+
+
+void PlayerGUI::timerCallback() {
+
+    if (audioPlayer == nullptr) {
+        return;
+    }
+    double currentT = audioPlayer->getCurrentTime();
+    double totalT = audioPlayer->getLengthAudio();
+
+    positionSeekBar.setRange(0.0, totalT, juce::dontSendNotification);
+
+    positionSeekBar.setValue(currentT, juce::dontSendNotification);
+
+    auto formatTime = [](double timeInSeconds) {
+        int minutes = (int)timeInSeconds % 3600 / 60;
+        int seconds = (int)timeInSeconds % 60;
+        if (timeInSeconds / 60.0 >= 60.0) {
+            int hours = (int)timeInSeconds / 3600;
+            return juce::String(hours) + ":" + juce::String(minutes).paddedLeft('0', 2) + ":" + juce::String(seconds).paddedLeft('0', 2);
+        }
+        else {
+            return juce::String(minutes).paddedLeft('0', 2) + ":" + juce::String(seconds).paddedLeft('0', 2);
+        }
+
+        };
+
+    currentTime.setText(formatTime(currentT), juce::dontSendNotification);
+    totalTime.setText(formatTime(totalT), juce::dontSendNotification);
+
+
+}
+
+
+void PlayerGUI::hideSliders() {
+
+    volumeSlider.setVisible(false);
+    echoSlider.setVisible(false);
+    muteButton.setVisible(false);
+    speedSlider.setVisible(false);
+    repaint(echoPanelBounds);
+    repaint(speedPanelBounds);
+    repaint(volumePanelBounds);
+
+}
+
+void PlayerGUI::addMarker(double timeInSeconds)
+{
+	if (audioPlayer)
+	{
+		for (auto m : markerPositions)
+		{
+			if (std::abs(m - timeInSeconds) < 0.2) 
+				return;
+		}
+
+		markerPositions.push_back(timeInSeconds);
+		repaint(positionSeekBar.getBounds());
+	}
 }
