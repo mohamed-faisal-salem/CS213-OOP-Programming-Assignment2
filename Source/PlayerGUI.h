@@ -2,6 +2,36 @@
 #include <JuceHeader.h>
 #include "PlayerAudio.h"
 
+//Playlist 
+class PlaylistModel : public juce::ListBoxModel
+{
+public:
+    PlaylistModel(juce::StringArray& files, std::function<void(int)> onDoubleClick)
+        : playlistFiles(files), handleDoubleClick(onDoubleClick) {
+    }
+
+    int getNumRows() override { return playlistFiles.size(); }
+
+    void paintListBoxItem(int rowNumber, juce::Graphics& g,
+        int width, int height, bool rowIsSelected) override
+    {
+        if (rowIsSelected)
+            g.fillAll(juce::Colours::darkgrey);
+        g.setColour(juce::Colours::white);
+        g.drawText(playlistFiles[rowNumber], 5, 0, width - 10, height, juce::Justification::centredLeft);
+    }
+
+    void listBoxItemDoubleClicked(int row, const juce::MouseEvent&) override
+    {
+        if (handleDoubleClick)
+            handleDoubleClick(row);
+    }
+
+private:
+    juce::StringArray& playlistFiles;
+    std::function<void(int)> handleDoubleClick;
+};
+
 class PlayerGUI : public juce::Component,
     public juce::Button::Listener,
     public juce::Slider::Listener,
@@ -22,6 +52,9 @@ public:
     // Allow MainComponent to inject the PlayerAudio instance
     void setAudioPlayer(PlayerAudio* player);
     void mouseUp(const juce::MouseEvent& event) override;
+
+   
+
 private:
     PlayerAudio* audioPlayer = nullptr;
     // GUI Controls
@@ -54,7 +87,23 @@ private:
     juce::Label speedLabel;
     juce::ImageButton speedButton;
     juce::Image speedImage;
+    
+    //Metadata Labels
+    juce::Label titleLabel;
+    juce::Label authorLabel;
+    juce::Label durationLabel;
+    juce::Label albumLabel;
+	juce::Label genreLabel;
+	juce::Label yearLabel;
+
+    //Playlist 
+    juce::ListBox playlistBox;
+	juce::StringArray playlistFiles;
     std::unique_ptr<juce::FileChooser> fileChooser;
+    std::unique_ptr<juce::FileChooser> playlistFileChooser;
+    std::unique_ptr<PlaylistModel> playlistModel;
+
+
     // Event handlers
     void buttonClicked(juce::Button* button) override;
     void sliderValueChanged(juce::Slider* slider) override;

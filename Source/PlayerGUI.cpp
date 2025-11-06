@@ -90,8 +90,67 @@ PlayerGUI::PlayerGUI()
     speedSlider.setVisible(false);
 
 
+    //Metadata labels
+    addAndMakeVisible(titleLabel);
+    titleLabel.setFont(juce::Font(18.0f, juce::Font::bold));
+    titleLabel.setJustificationType(juce::Justification::centred);
+	titleLabel.setText("Title: -", juce::dontSendNotification);
 
+    addAndMakeVisible(authorLabel);
+    authorLabel.setFont(juce::Font(16.0f));
+    authorLabel.setJustificationType(juce::Justification::centred);
+    authorLabel.setText("Author: -", juce::dontSendNotification);
 
+    addAndMakeVisible(durationLabel);
+    durationLabel.setFont(juce::Font(16.0f));
+    durationLabel.setJustificationType(juce::Justification::centred);
+    durationLabel.setText("Duration: -", juce::dontSendNotification);
+
+	addAndMakeVisible(albumLabel);
+    albumLabel.setFont(juce::Font(16.0f));
+    albumLabel.setJustificationType(juce::Justification::centred);
+    albumLabel.setText("Album: -", juce::dontSendNotification);
+
+	addAndMakeVisible(genreLabel);
+	genreLabel.setFont(juce::Font(16.0f));
+	genreLabel.setJustificationType(juce::Justification::centred);
+	genreLabel.setText("Genre: -", juce::dontSendNotification);
+
+	addAndMakeVisible(yearLabel);
+	yearLabel.setFont(juce::Font(16.0f));   
+	yearLabel.setJustificationType(juce::Justification::centred);   
+	yearLabel.setText("Year: -", juce::dontSendNotification);
+
+    //Playlist setup
+    addAndMakeVisible(playlistBox);
+
+    playlistModel = std::make_unique<PlaylistModel>(
+        playlistFiles,
+        [this](int index)
+        {
+            if (audioPlayer && index >= 0 && index < playlistFiles.size())
+            {
+                juce::File selectedFile(playlistFiles[index]);
+                if (selectedFile.existsAsFile())
+                {
+                    audioPlayer->loadFile(selectedFile);
+
+                    // Update metadata
+                    auto Metadata = audioPlayer->getMetadata();
+                    titleLabel.setText("Title: " + Metadata.title, juce::dontSendNotification);
+                    authorLabel.setText("Author: " + Metadata.author, juce::dontSendNotification);
+                    durationLabel.setText("Duration: " + Metadata.duration, juce::dontSendNotification);
+                    albumLabel.setText("Album: " + Metadata.album, juce::dontSendNotification);
+                    genreLabel.setText("Genre: " + Metadata.genre, juce::dontSendNotification);
+                    yearLabel.setText("Year: " + Metadata.year, juce::dontSendNotification);
+                }
+            }
+        }
+    );
+
+    playlistBox.setModel(playlistModel.get());
+    playlistBox.setRowHeight(25);
+   
     // audioPlayer will be injected by the owner via setAudioPlayer(...)
     setSize(1000, 500);
 }
@@ -120,8 +179,16 @@ void PlayerGUI::paint(juce::Graphics& g)
 
 void PlayerGUI::resized()
 {
-    int y = 20;
+    int y = 280;
     int x = getWidth() / 2-30;
+    int labelHeight = 25;
+    playlistBox.setBounds(20, 140, getWidth() - 40, 100);   
+    titleLabel.setBounds(20, 20, getWidth() - 40, labelHeight);
+    authorLabel.setBounds(20, 40, getWidth() - 40, labelHeight);
+    durationLabel.setBounds(20, 60, getWidth() - 40, labelHeight);
+	albumLabel.setBounds(20, 80, getWidth() - 40, labelHeight);
+	genreLabel.setBounds(20, 100, getWidth() - 40, labelHeight);
+	yearLabel.setBounds(20, 120, getWidth() - 40, labelHeight);
     loadButton.setBounds(x-220, y, 100, 40);
     restartButton.setBounds(x-100, y, 80, 40);
     goToStartButton.setBounds(x+100, y, 80, 40);
@@ -165,6 +232,19 @@ void PlayerGUI::buttonClicked(juce::Button* button)
                 {
                     if (audioPlayer)
                         audioPlayer->loadFile(file);
+
+					// Update playlist
+                    playlistFiles.add(file.getFullPathName());
+                    playlistBox.updateContent();
+
+                    //Metadata 
+                    auto Metadata = audioPlayer->getMetadata();
+                    titleLabel.setText("Title: " + Metadata.title, juce::dontSendNotification);
+                    authorLabel.setText("Author: " + Metadata.author, juce::dontSendNotification);
+                    durationLabel.setText("Duration: " + Metadata.duration, juce::dontSendNotification);
+					albumLabel.setText("Album: " + Metadata.album, juce::dontSendNotification);
+					genreLabel.setText("Genre: " + Metadata.genre, juce::dontSendNotification);
+					yearLabel.setText("Year: " + Metadata.year, juce::dontSendNotification);
                 }
             });
     }

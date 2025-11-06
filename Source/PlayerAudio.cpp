@@ -33,6 +33,13 @@ void PlayerAudio::getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferTo
         transportSource.setPosition(0.0);
         transportSource.start();
     }
+    else if (!isLooping && hasStreamFinished())
+    {
+        if (nextFileQueued)
+            playNext();
+        else if (playlistActive)
+            playNextTrack();
+    }
 }
 
 void PlayerAudio::releaseResources()
@@ -45,9 +52,34 @@ void PlayerAudio::releaseResources()
 
 void PlayerAudio::loadFile(const juce::File& file)
 {
+    if (transportSource.isPlaying())
+    {
+        nextFile = file;
+        nextFileQueued = true;
+        return;
+    }
+    
     if (auto* reader = formatManager.createReaderFor(file))
     {
-        transportSource.stop();
+        currentMetadata.filename = file.getFileNameWithoutExtension();
+        auto info = reader->metadataValues;
+        currentMetadata.title  =  info.getValue("title","")  ;
+        currentMetadata.author =  info.getValue("author", "");
+        currentMetadata.album  =  info.getValue("album", "") ;
+        currentMetadata.genre  =  info.getValue("genre", "") ;
+        currentMetadata.year   =  info.getValue("year", "")  ;
+        
+        
+        if (currentMetadata.title.isEmpty())
+            currentMetadata.title = file.getFileNameWithoutExtension();
+        if (currentMetadata.author.isEmpty())
+            currentMetadata.author = "Unknown";
+
+        double durationSecs = reader->lengthInSamples / reader->sampleRate;
+        currentMetadata.duration = juce::String(durationSecs, 2) + " sec";
+        
+
+
         transportSource.setSource(nullptr);
         resamplingSource.reset();
         readerSource.reset();
@@ -62,17 +94,23 @@ void PlayerAudio::loadFile(const juce::File& file)
 
         double initialRatio = lastKnownSpeed;
         resamplingSource->setResamplingRatio(initialRatio);
-
-        transportSource.setPosition(0.0);
+                               
         transportSource.start();
-        
     }
 }
-
+void PlayerAudio::playNext()
+{
+    if (nextFileQueued)              
+    {
+        loadFile(nextFile);           
+        nextFileQueued = false;    
+    }
+}   
 
 
 void PlayerAudio::play()
 {
+    isPlaying = true;
     transportSource.start();
 }
 
@@ -84,6 +122,7 @@ void PlayerAudio::restart()
 
 void PlayerAudio::stop()
 {
+    isPlaying = false;
     transportSource.stop();
 }
 
@@ -93,7 +132,6 @@ void PlayerAudio::goToEnd()
     {
         transportSource.setPosition(length - 0.01); 
     }
-    transportSource.stop();
 }
 
 
@@ -163,4 +201,42 @@ void PlayerAudio::setSpeed(double newSpeedRatio)
     {
         resamplingSource->setResamplingRatio(newSpeedRatio);
     }
+}
+
+PlayerAudio::Metadata PlayerAudio::getMetadata() const
+{
+    return currentMetadata;
+}
+void PlayerAudio::loadPlaylist(const juce::StringArray& files)
+{
+    playlistFiles = files;
+    currentTrackIndex = 0;
+    playlistActive = !playlistFiles.isEmpty();
+
+    if (playlistActive)
+        loadFile(juce::File(playlistFiles[currentTrackIndex]));
+}
+
+void PlayerAudio::playTrackAtIndex(int index)
+{
+    if (index >= 0 && index < playlistFiles.size())
+    {
+        currentTrackIndex = index;
+        loadFile(juce::File(playlistFiles[currentTrackIndex]));
+    }
+}
+
+void PlayerAudio::playNextTrack()
+{
+    if (!playlistActive || playlistFiles.isEmpty())
+        return;
+
+    currentTrackIndex++;
+    if (currentTrackIndex >= playlistFiles.size())
+    {
+        currentTrackIndex = 0; 
+        return; 
+    }
+
+    loadFile(juce::File(playlistFiles[currentTrackIndex]));
 }
