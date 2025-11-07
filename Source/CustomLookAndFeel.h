@@ -7,7 +7,7 @@ public:
 
     CustomLookAndFeel()
     {
-        auto customPurple = juce::Colours::darkblue.darker(0.3f);
+        auto customPurple = juce::Colour::fromString("FF00002F").darker(0.3f);
 
         setColour(juce::TextButton::buttonColourId, customPurple);
         setColour(juce::TextButton::textColourOffId, juce::Colours::white);
@@ -32,9 +32,9 @@ public:
             baseColour = baseColour.brighter(0.3f);
 
         g.setColour(baseColour);
-        g.fillRoundedRectangle(bounds, cornerSize);
-
-        g.setColour(juce::Colours::purColor.withAlpha(0.5f));
+        g.fillRoundedRectangle(bounds, cornerSize); 
+        g.setColour(juce::Colour::fromString("FF8C1AF6").withAlpha(0.5f));
+        g.setColour(juce::Colours::yellowgreen);
         g.drawRoundedRectangle(bounds.reduced(1.5f), cornerSize, 1.5f);
     }
 };

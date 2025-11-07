@@ -245,7 +245,7 @@ void PlayerGUI::mouseDown(const juce::MouseEvent& e)
 
 void PlayerGUI::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colours::darkblue);
+    g.fillAll(juce::Colour::fromString("FF00002F"));
     if (volumeSlider.isVisible())
     {
         g.setColour(juce::Colours::black.withAlpha(1.00f));

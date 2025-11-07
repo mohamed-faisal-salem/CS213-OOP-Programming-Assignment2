@@ -70,7 +70,8 @@ private:
     juce::ImageButton loopButton;
     juce::Image loopOn;
     juce::Image loopOff;
-	//juce::ArrowButton backwardArrow{ "-10sec" , 0.5, juce::Colours::lightblue };
+	//juce::ArrowButton backwardArrow{ "-10sec" , 0.5, juce::Colours::light
+    // };
 	//juce::ArrowButton forwardArrow{ "+10sec" , 0.0, juce::Colours::lightblue };
     juce::ImageButton backwardButton;
     juce::ImageButton forwardButton;
