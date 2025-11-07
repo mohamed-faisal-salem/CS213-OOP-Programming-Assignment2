@@ -5,6 +5,8 @@
   <MAINGROUP id="oBc2oZ" name="AUDIO">
     <GROUP id="{4FA0B410-4EDC-B97E-92AD-A1FCA62E05F4}" name="Source">
       <FILE id="Hz1lTg" name="backward.png" compile="0" resource="1" file="Source/backward.png"/>
+      <FILE id="gT8g6s" name="CustomLookAndFeel.h" compile="0" resource="0"
+            file="Source/CustomLookAndFeel.h"/>
       <FILE id="tCzXVQ" name="Echo.cpp" compile="1" resource="0" file="Source/Echo.cpp"/>
       <FILE id="BtAqny" name="Echo.h" compile="0" resource="0" file="Source/Echo.h"/>
       <FILE id="jj9bos" name="forward.png" compile="0" resource="1" file="Source/forward.png"/>
@@ -12,6 +14,7 @@
       <FILE id="Q3vglR" name="MainComponent.cpp" compile="1" resource="0"
             file="Source/MainComponent.cpp"/>
       <FILE id="nkaPm6" name="MainComponent.h" compile="0" resource="0" file="Source/MainComponent.h"/>
+      <FILE id="xiCLSO" name="marker.png" compile="0" resource="1" file="Source/marker.png"/>
       <FILE id="adRhVx" name="microphone.png" compile="0" resource="1" file="Source/microphone.png"/>
       <FILE id="owDmZC" name="Mute.png" compile="0" resource="1" file="Source/Mute.png"/>
       <FILE id="T3zhKr" name="muted volume.png" compile="0" resource="1"

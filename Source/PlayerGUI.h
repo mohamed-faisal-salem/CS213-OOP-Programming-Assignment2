@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include <JuceHeader.h>
 #include "PlayerAudio.h"
+#include "CustomLookAndFeel.h"
 
 //Playlist 
 class PlaylistModel : public juce::ListBoxModel
@@ -59,6 +60,7 @@ public:
     void mouseDown(const juce::MouseEvent& event) override;
 private:
     PlayerAudio* audioPlayer = nullptr;
+    CustomLookAndFeel customLookAndFeel;
     // GUI Controls
     juce::TextButton loadButton{ "Load Files" };
     juce::TextButton restartButton{ "Restart" };
@@ -97,7 +99,9 @@ private:
     juce::Slider echoSlider;
     juce::ImageButton echoButton;
     juce::Image echoImage;
-    juce::TextButton addMarkerButton{ "Add Marker" };
+    juce::ImageButton addMarkerButton;
+    juce::Image addMarkerImage;
+
 
     void addMarker(double timeInSeconds);
     std::vector<double> markerPositions;

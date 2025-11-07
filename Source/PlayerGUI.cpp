@@ -7,47 +7,15 @@ PlayerGUI::PlayerGUI()
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
+        btn->setLookAndFeel(&customLookAndFeel);
     }
     //add ImageButton
 
-    for (auto* btn : { &muteButton, &playAndPauseButton, &loopButton, &backwardButton, &forwardButton, &sound, &speedButton })
+    for (auto* btn : { &muteButton, &playAndPauseButton, &loopButton, &backwardButton, &forwardButton, &sound, &speedButton, &addMarkerButton })
     {
         btn->addListener(this);
         addAndMakeVisible(btn);
     }
-
-    //echo
-    addAndMakeVisible(echoSlider);
-    echoSlider.addListener(this);
-    echoSlider.setSliderStyle(juce::Slider::SliderStyle::LinearVertical);
-    echoSlider.setTextBoxStyle(juce::Slider::TextBoxAbove,
-        false,
-        40,
-        20);
-    echoSlider.setRange(0.0,1.0,0.05);
-    echoSlider.setValue(0.0);
-    echoSlider.setVisible(false);
-
-    addAndMakeVisible(echoButton);
-    echoImage = juce::ImageFileFormat::loadFrom(BinaryData::microphone_png, BinaryData::microphone_pngSize);
-    echoButton.setImages(false, true, true,
-        echoImage, 1.0f, juce::Colours::transparentBlack,
-        echoImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
-        echoImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
-    echoButton.addListener(this);
-
-
-
-	addAndMakeVisible(addMarkerButton);
-	addMarkerButton.onClick = [this]()
-		{
-			if (audioPlayer)
-			{
-				audioPlayer->addMarker();
-				repaint();
-			}
-		};
-
 
 
     //position ProgressBar and Current Time Position
@@ -64,6 +32,42 @@ PlayerGUI::PlayerGUI()
 
     startTimerHz(10);
     
+
+    //echo
+    addAndMakeVisible(echoSlider);
+    echoSlider.addListener(this);
+    echoSlider.setTextBoxStyle(juce::Slider::TextBoxAbove,
+        false,
+        40,
+        20);
+    echoSlider.setRange(0.0, 1.0, 0.05);
+    echoSlider.setValue(0.0);
+    echoSlider.setVisible(false);
+
+    addAndMakeVisible(echoButton);
+    echoImage = juce::ImageFileFormat::loadFrom(BinaryData::microphone_png, BinaryData::microphone_pngSize);
+    echoButton.setImages(false, true, true,
+        echoImage, 1.0f, juce::Colours::transparentBlack,
+        echoImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
+        echoImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
+    echoButton.addListener(this);
+
+
+    addMarkerImage = juce::ImageFileFormat::loadFrom(BinaryData::marker_png, BinaryData::marker_pngSize);
+    addMarkerButton.setImages(false, true, true,
+        addMarkerImage, 1.0f, juce::Colours::transparentBlack,
+        addMarkerImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
+        addMarkerImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
+    addMarkerButton.onClick = [this]()
+        {
+            if (audioPlayer)
+            {
+                audioPlayer->addMarker();
+                repaint();
+            }
+        };
+
+
 
     //mute button
     soundOnImage = juce::ImageFileFormat::loadFrom(BinaryData::Mute_png, BinaryData::Mute_pngSize);
@@ -206,6 +210,11 @@ PlayerGUI::PlayerGUI()
 
 PlayerGUI::~PlayerGUI()
 {
+    loadButton.setLookAndFeel(nullptr);
+    restartButton.setLookAndFeel(nullptr);
+    stopButton.setLookAndFeel(nullptr);
+    goToStartButton.setLookAndFeel(nullptr);
+    goToEndButton.setLookAndFeel(nullptr);
 }
 
 void PlayerGUI::mouseDown(const juce::MouseEvent& e)
@@ -236,23 +245,22 @@ void PlayerGUI::mouseDown(const juce::MouseEvent& e)
 
 void PlayerGUI::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colours::darkslategrey);
-
+    g.fillAll(juce::Colours::darkblue);
     if (volumeSlider.isVisible())
     {
-        g.setColour(juce::Colours::black.withAlpha(0.3f));
+        g.setColour(juce::Colours::black.withAlpha(1.00f));
         
         g.fillRoundedRectangle(volumePanelBounds.toFloat(), 6.0f); 
     }
     if (speedSlider.isVisible())
     {
-        g.setColour(juce::Colours::black.withAlpha(0.3f));
+        g.setColour(juce::Colours::black.withAlpha(1.00f));
 
         g.fillRoundedRectangle(speedPanelBounds.toFloat(), 6.0f);
     }
     if (echoSlider.isVisible())
     {
-        g.setColour(juce::Colours::black.withAlpha(0.3f));
+        g.setColour(juce::Colours::black.withAlpha(1.00f));
 
         g.fillRoundedRectangle(echoPanelBounds.toFloat(), 6.0f);
     }
@@ -320,7 +328,7 @@ void PlayerGUI::paint(juce::Graphics& g)
 void PlayerGUI::resized()
 {
     int y = 280;
-    int x = getWidth() / 2-30;
+    int x = getWidth() / 2-30-50;
     int labelHeight = 25;
     playlistBox.setBounds(20, 140, getWidth() - 40, 100);   
     titleLabel.setBounds(20, 20, getWidth() - 40, labelHeight);
@@ -333,40 +341,30 @@ void PlayerGUI::resized()
     restartButton.setBounds(x-100, y, 80, 40);
     goToStartButton.setBounds(x+100, y, 80, 40);
     goToEndButton.setBounds(x+200, y, 80, 40);
+    LoopPointButton.setBounds(x + 300, y, 80, 40);
     stopButton.setBounds(x, y, 80, 40);
-    addMarkerButton.setBounds(x + 300, y, 80, 40);
-
-	int y2 = getHeight() - 70; //2nd row of buttons y
-
-
+	int y2 = getHeight() - 80; //2nd row of buttons y
     currentTime.setBounds(30, y2 - 50, 90, 30);
     totalTime.setBounds(getWidth() - 75, y2 - 50, 90, 30);
     positionSeekBar.setBounds(80, y2 - 50, getWidth() - 160, 30);
-
     int muteButtonPos = getWidth() - 115;
     int speedButtonPos = getWidth() - 70;
-    int echoButtonPos = 70;
+    int echoButtonPos = 50;
+    addMarkerButton.setBounds(getWidth() / 2 - 68 - 44, y2+16, 24, 24);
 	backwardButton.setBounds(getWidth()/2-68, y2+14, 28, 28); // centerH -> 14
 	forwardButton.setBounds(getWidth()/2+36, y2+14, 28, 28); 
     playAndPauseButton.setBounds(getWidth()/2-30, y2, 56, 56); //centerH -> 28
-    loopButton.setBounds(getWidth()/2+80, y2+14, 28, 28); //centerH -> 14
-    LoopPointButton.setBounds(getWidth()/2-200, y2+12 , 100, 40);
-    volumeSlider.setBounds(muteButtonPos-120,y2-26 , 220, 24);
-    muteButton.setBounds(muteButtonPos-152, y2-26, 24, 24); //centerH -> 12
+    loopButton.setBounds(getWidth()/2+80, y2+16, 24, 24); //centerH -> 12
+    volumeSlider.setBounds(muteButtonPos-120,y2-20 , 220, 24);
+    muteButton.setBounds(muteButtonPos-152, y2-20, 24, 24); //centerH -> 12
     sound.setBounds(muteButtonPos, y2 + 16, 24, 24);
-    volumePanelBounds.setBounds(muteButtonPos-164, y2-32, 270, 35);
-
+    volumePanelBounds.setBounds(muteButtonPos-164, y2-26, 270, 35);
+    echoButton.setBounds(echoButtonPos, y2 + 16, 24, 24);
+    echoPanelBounds.setBounds(echoButtonPos- 15+20+30, y2+3, 150, 50);
+    echoSlider.setBounds(echoButtonPos - 10+20+30, y2+7, 135, 40);
     speedButton.setBounds(speedButtonPos, y2 + 16, 24, 24);
     speedPanelBounds.setBounds(speedButtonPos-15, y2 - 32-145+30, 50, 150);
     speedSlider.setBounds(speedButtonPos - 10, y2 - 28-145+30, 40, 130);
-
-
-    echoButton.setBounds(echoButtonPos, y2 + 16, 24, 24);
-    echoPanelBounds.setBounds(echoButtonPos- 15, y2 - 32 - 145 + 30, 50, 150);
-    echoSlider.setBounds(echoButtonPos - 10, y2 - 28 - 145 + 30, 40, 130);
-
-    
-
 }
 
 
@@ -608,7 +606,7 @@ void PlayerGUI::sliderValueChanged(juce::Slider* slider)
                 sound.setImages(false, true, true,
                     soundOnImage, 1.0f, juce::Colours::transparentBlack,
                     soundOnImage, 1.0f, juce::Colours::white.withAlpha(0.3f),
-                    soundOffImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
+                    soundOnImage, 1.0f, juce::Colours::white.withAlpha(0.6f));
             }
         }
     }
@@ -666,8 +664,6 @@ void PlayerGUI::mouseUp(const juce::MouseEvent& event)
         hideSliders();
     }
 }
-
-
 void PlayerGUI::timerCallback() {
 
     if (audioPlayer == nullptr) {
@@ -698,8 +694,6 @@ void PlayerGUI::timerCallback() {
 
 
 }
-
-
 void PlayerGUI::hideSliders() {
 
     volumeSlider.setVisible(false);
@@ -711,7 +705,6 @@ void PlayerGUI::hideSliders() {
     repaint(volumePanelBounds);
 
 }
-
 void PlayerGUI::addMarker(double timeInSeconds)
 {
 	if (audioPlayer)
